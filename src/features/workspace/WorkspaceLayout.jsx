@@ -132,8 +132,8 @@ function useElementWidth(ref) {
   graded exam reloads the library for the same reason.
 
   Projects (a course's materials and chats together, like projects in ChatGPT): the menu
-  lists the 3 most recently active, + creates one and "View all projects" opens
-  /workspace/projects. A project's page (/workspace/projects/<id>, ProjectPage) shows its
+  lists the 3 most recently active under "Projects", which opens all of them
+  (/workspace/projects); its + creates one. A project's page (/workspace/projects/<id>, ProjectPage) shows its
   materials and chats; its input box starts a chat in the project and opens it with the
   answer. A chat in a project answers from the project's materials (adding or removing one
   in the chat changes the project) and shows the project's name as a tag. A chat moves in
@@ -219,6 +219,7 @@ export default function WorkspaceLayout() {
   // /workspace/projects (all projects) and /workspace/projects/<id> (a project).
   const projectPageId = location.pathname.match(/^\/workspace\/projects\/([^/]+)$/)?.[1] ?? null;
   const isProjectsArea = location.pathname.startsWith("/workspace/projects");
+  const isProjectsPage = location.pathname === "/workspace/projects";
 
   /* ---------- URL: ?chat=<session id>&lecture=<lecture id> ---------- */
   const [searchParams] = useSearchParams();
@@ -1218,9 +1219,11 @@ export default function WorkspaceLayout() {
           }}
           onNewProjectChat={chatAvailable === true ? newChatInProject : null}
           projectsAvailable={chatAvailable === true && !projects.error}
-          onViewAllProjects={() => {
+          // "Projects" in the menu is a link to all projects; it highlights while they are shown.
+          projectsPageOpen={isProjectsPage}
+          onOpenProjects={() => {
+            setTooLong(null);
             closeOverlayMenu();
-            navigate("/workspace/projects");
           }}
           projectName={session?.project?.name ?? null}
           // Not on the project pages, nor in the Exam view opened from a project (no chat is open).

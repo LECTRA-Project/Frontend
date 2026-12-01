@@ -5,11 +5,25 @@ export default {
   "New project": "Neues Projekt",
   "Recent projects": "Letzte Projekte",
   "Create your first project": "Erstelle dein erstes Projekt",
-  "View all projects": "Alle Projekte anzeigen",
   "Materials in {name}": "Materialien in {name}",
   "{title} (in {project})": "{title} (in {project})",
   "in {project}": "in {project}",
   "Move to project…": "In Projekt verschieben …",
+
+  // All projects page
+  "Search projects": "Projekte durchsuchen",
+  "Search projects…": "Projekte durchsuchen …",
+  "Close search": "Suche schließen",
+  "Sort projects: {order}": "Projekte sortieren: {order}",
+  "Last active": "Zuletzt aktiv",
+  "Name (A–Z)": "Name (A–Z)",
+  "No projects match “{query}”.": "Keine Projekte passen zu „{query}“.",
+  "Clear search": "Suche löschen",
+  "Loading more projects…": "Weitere Projekte werden geladen …",
+
+  // Project page
+  "Last message {time}": "Letzte Nachricht {time}",
+  "just now": "gerade eben",
 
   // Dialogs
   "The project could not be saved.": "Das Projekt konnte nicht gespeichert werden.",
@@ -73,13 +87,9 @@ export default {
   // All projects
   "Your projects could not be loaded.": "Deine Projekte konnten nicht geladen werden.",
   "No projects yet": "Noch keine Projekte",
-  "There are no projects on this page.": "Auf dieser Seite gibt es keine Projekte.",
   "1 chat": "1 Chat",
   "{count} chats": "{count} Chats",
   "1 material": "1 Material",
-  "Active {date}": "Aktiv am {date}",
-  "Pages of projects": "Seiten der Projekte",
-  "Page {page} of {pages}": "Seite {page} von {pages}",
 
   // Workspace
   "1 material added to {name}.": "1 Material zu {name} hinzugefügt.",
@@ -101,7 +111,6 @@ export default {
   "“{name}” will be removed from this chat. The file stays in your library.":
     "„{name}“ wird aus diesem Chat entfernt. Die Datei bleibt in deiner Bibliothek.",
   "Uploads to this project": "Uploads in dieses Projekt",
-  "Go to the first page": "Zur ersten Seite",
 
   // Exam from a project
   "Questions are generated from the materials of {name}. Your answers are kept on this device.":
