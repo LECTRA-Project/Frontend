@@ -48,4 +48,29 @@ describe("renderAnswerMarkdown (chat answers)", () => {
     expect(renderAnswerMarkdown("The index is $Gini(t) = 1 - p^2$, for each node.")).toContain("katex");
     expect(renderAnswerMarkdown("$$\\Delta = I(parent)$$")).toContain("katex-display");
   });
+
+  const formulas = (html) => (html.match(/class="katex"/g) || []).length;
+
+  it("ends a formula before ; ) - / and other punctuation", () => {
+    // A real answer: the first formula ran on to the last $ and showed as a red KaTeX error.
+    const html = renderAnswerMarkdown(
+      "A competing split would get its own $GINI_{split}$; the tree takes whichever leaves **smaller** $GINI_{split}$ / **larger** gain."
+    );
+    expect(formulas(html)).toBe(2);
+    expect(html).not.toContain("katex-error");
+    expect(html).toContain("<strong>smaller</strong>");
+    expect(formulas(renderAnswerMarkdown("the score ($x$) and $y$; then a $z$-score"))).toBe(3);
+  });
+
+  it("starts a formula at the beginning, after punctuation, but not inside a word", () => {
+    expect(formulas(renderAnswerMarkdown("$k$ clusters"))).toBe(1);
+    expect(formulas(renderAnswerMarkdown("**$k$** clusters"))).toBe(1);
+    expect(renderAnswerMarkdown("costs US$5 and US$7.")).not.toContain("katex");
+  });
+
+  it("keeps prices next to formulas and inline $$ math", () => {
+    const html = renderAnswerMarkdown("Pay $5 and $10. Then $x^2$ holds, and $$a+b$$ too.");
+    expect(formulas(html)).toBe(2);
+    expect(html).toContain("Pay $5 and $10.");
+  });
 });

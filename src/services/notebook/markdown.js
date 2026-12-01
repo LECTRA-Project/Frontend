@@ -1,4 +1,5 @@
 import DOMPurify from "dompurify";
+import katex from "katex";
 import { Marked } from "marked";
 import markedKatex from "marked-katex-extension";
 
@@ -11,12 +12,42 @@ const marked = new Marked({ gfm: true });
 marked.use(markedKatex({ throwOnError: false, nonStandard: true }));
 
 /*
-  Chat answers use KaTeX's standard rule: a $ only closes a formula when a space or
-  punctuation follows it. Answers often contain prices ("$1 per month … $121, $484"),
-  which the loose rule above would turn into one long formula that can't wrap.
+  Chat answers need a stricter rule than notes: they often contain prices ("$1 per month …
+  $121, $484"), which the loose rule above would turn into one long formula that can't wrap.
+  The extension's standard rule was too strict the other way: a formula could only start after
+  a space and end before a space or ? ! . , : — so "$GINI_{split}$; the tree …" or "($x$)" ran
+  on to a later $ and showed as one red KaTeX error. Answers use Pandoc's rule instead:
+  no space right inside the dollars, no letter or digit right before the opening one, and no
+  digit right after the closing one (that keeps prices as text).
 */
+const ANSWER_INLINE_MATH = /^(\${1,2})(?![\s$])((?:\\.|[^\\\n$])+?)(?<!\s)\1(?!\d)/;
+const OPENS_AFTER = /[^\p{L}\p{N}\\]/u;
+
+const answerInlineMath = {
+  name: "inlineKatex",
+  level: "inline",
+  start(src) {
+    for (let index = src.indexOf("$"); index !== -1; index = src.indexOf("$", index + 1)) {
+      const opens = index === 0 || OPENS_AFTER.test(src.charAt(index - 1));
+      if (opens && ANSWER_INLINE_MATH.test(src.slice(index))) return index;
+      while (src.charAt(index + 1) === "$") index += 1;
+    }
+    return undefined;
+  },
+  tokenizer(src) {
+    const match = ANSWER_INLINE_MATH.exec(src);
+    if (!match) return undefined;
+    return { type: "inlineKatex", raw: match[0], text: match[2].trim(), displayMode: match[1].length === 2 };
+  },
+  renderer(token) {
+    return katex.renderToString(token.text, { throwOnError: false, displayMode: token.displayMode });
+  },
+};
+
 const answerMarked = new Marked({ gfm: true });
-answerMarked.use(markedKatex({ throwOnError: false }));
+// The extension's $$…$$ blocks, with the inline rule above.
+const blockMath = markedKatex({ throwOnError: false }).extensions.filter((extension) => extension.level === "block");
+answerMarked.use({ extensions: [answerInlineMath, ...blockMath] });
 
 // <style> would restyle the whole app (pandas emits one); forms and inputs have no use in notes.
 const PURIFY_OPTIONS = { FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select"] };
