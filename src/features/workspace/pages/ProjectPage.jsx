@@ -12,7 +12,7 @@ import { groupOf } from "../../../services/materials/materialTypes.js";
 import { STATUS_LABEL, toMaterial } from "../../lectures/materialTypes.js";
 import { displayChatTitle } from "../../../services/notebook/cellContext.js";
 import { useI18n } from "../../../i18n/i18n.js";
-import { activityDate } from "../projectText.js";
+import { relativeActivity } from "../projectText.js";
 import "../projects.css";
 
 // The project's chats are loaded this many at a time (more as the list is scrolled).
@@ -24,7 +24,8 @@ const PROJECT_TABS = ["chats", "sources"];
   A project (/workspace/projects/<id>): its name with ⋯ (Rename, Delete), two tabs and, at
   the bottom, an input box that starts a new chat in the project and opens it with the answer.
   - Chats: the project's chats, most recently active first (more load while scrolling): a
-    row each with its title and last activity, highlighted on hover, with ⋯ (Rename, Move to
+    row each with its title and "Last message <when>" under it, thin lines between the rows,
+    highlighted on hover, with ⋯ (Rename, Move to
     project…, Remove from project, Delete) that shows on hover or focus.
   - Sources: "Add sources" (upload new materials, or add one of the student's materials) and,
     under it, every lecture material in the project, the latest uploaded first (open beside the page, remove), with
@@ -286,8 +287,13 @@ export function ProjectView({
                 return (
                   <li key={chat.id} className="project__chat-row">
                     <button type="button" className="project__chat" onClick={() => onOpenChat(chat.id)}>
-                      <span className="project__chat-title">{displayChatTitle(chat.title)}</span>
-                      <span className="project__chat-date">{activityDate(chat.updated_at)}</span>
+                      <span className="project__chat-text">
+                        <span className="project__chat-title">{displayChatTitle(chat.title)}</span>
+                        {/* updated_at moves with the chat's newest message. */}
+                        <span className="project__chat-date">
+                          {t("Last message {time}", { time: relativeActivity(chat.updated_at) })}
+                        </span>
+                      </span>
                     </button>
                     {actions.length > 0 && (
                       <Menu

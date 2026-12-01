@@ -1,10 +1,13 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeToken, mockApi, renderApp, saveToken } from "../../test/helpers.jsx";
 import { daysAgo, installChatBackend, lectureFixture } from "../../test/chatBackend.js";
 import { installExamBackend } from "../../test/examBackend.js";
+import { activityDate } from "./projectText.js";
 
 /*
   Projects: the menu's Projects section, the all-projects page, a project's page (its
@@ -54,6 +57,10 @@ const recent = () => within(menu()).getByRole("list", { name: "Recent projects" 
 // The project names in the menu (each row also has its fold arrow and + New chat).
 const projectNames = () => [...recent().querySelectorAll(".cf-project")].map((button) => button.textContent);
 
+// The page's styles: hover and focus rules can't be seen in jsdom, so the tests read them.
+const projectsCss = readFileSync(join(import.meta.dirname, "projects.css"), "utf8");
+const hoursAgo = (hours) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+
 async function openWorkspace(path = "/workspace") {
   const user = userEvent.setup();
   renderApp(path);
@@ -64,29 +71,52 @@ async function openWorkspace(path = "/workspace") {
 }
 
 describe("projects in the menu", () => {
-  it("lists the 3 most recently active projects and opens all of them", async () => {
-    const user = await openWorkspace();
+  it("lists the 3 most recently active projects; the Projects row opens all of them and is highlighted there", async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp("/workspace");
+    await within(await screen.findByRole("navigation", { name: "Chats and this chat's materials" })).findByRole("list", {
+      name: "Recent projects",
+    });
     expect(projectNames()).toEqual(["Machine Learning", "Linear Algebra", "Old course"]);
+    // No "View all projects" any more (there are 4 projects): the Projects row replaces it.
+    expect(within(menu()).queryByText("View all projects")).not.toBeInTheDocument();
 
-    await user.click(within(menu()).getByRole("button", { name: "View all projects" }));
+    // A real link, reached with Tab and followed with Enter.
+    const row = within(menu()).getByRole("link", { name: "Projects" });
+    expect(row).toHaveAttribute("href", "/workspace/projects");
+    expect(row).not.toHaveAttribute("aria-current");
+    row.focus();
+    await user.keyboard("{Enter}");
+
     expect(await screen.findByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
-    const list = await screen.findByRole("list", { name: "Projects" });
-    expect(within(list).getAllByRole("button")).toHaveLength(4);
-    expect(within(list).getByRole("button", { name: /Machine Learning/ })).toHaveTextContent("2 chats · 1 material");
+    expect(router.state.location.pathname).toBe("/workspace/projects");
+    expect(within(menu()).getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+    expect(row.closest(".cf-projects__head")).toHaveClass("cf-projects__head--current");
+    const grid = await screen.findByRole("list", { name: "Projects" });
+    expect(within(grid).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(grid).getByRole("button", { name: /^Machine Learning/ })).toHaveTextContent("2 chats · 1 material");
+
+    // A project's page is not "all projects": the row is no longer highlighted.
+    await user.click(within(grid).getByRole("button", { name: /^Linear Algebra/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Linear Algebra" })).toBeInTheDocument();
+    expect(within(menu()).getByRole("link", { name: "Projects" })).not.toHaveAttribute("aria-current");
   });
 
-  it("offers View all projects only with more than 3 projects", async () => {
-    install({
-      projects: [
-        { id: "p-ml", name: "Machine Learning", updated_at: daysAgo(0) },
-        { id: "p-la", name: "Linear Algebra", updated_at: daysAgo(1) },
-        { id: "p-old", name: "Old course", updated_at: daysAgo(5) },
-      ],
-      sessions: [],
+  it("opens the New project dialog from the + of the Projects row without leaving the page", async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp("/workspace");
+    await within(await screen.findByRole("navigation", { name: "Chats and this chat's materials" })).findByRole("list", {
+      name: "Recent projects",
     });
-    await openWorkspace();
-    expect(projectNames()).toHaveLength(3);
-    expect(within(menu()).queryByRole("button", { name: "View all projects" })).not.toBeInTheDocument();
+    const plus = within(menu()).getByRole("button", { name: "New project" });
+    // The + sits at the end of the row, beside the link (not inside it).
+    expect(plus.closest(".cf-projects__head")).toBe(within(menu()).getByRole("link", { name: "Projects" }).closest(".cf-projects__head"));
+    expect(plus.closest("a")).toBeNull();
+
+    await user.click(plus);
+    expect(screen.getByRole("dialog", { name: "New project" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/workspace");
+    expect(within(menu()).getByRole("link", { name: "Projects" })).not.toHaveAttribute("aria-current");
   });
 
   it("creates a project with a name and opens its page", async () => {
@@ -345,6 +375,29 @@ describe("a project's page", () => {
     expect(api.history.post).toHaveLength(0); // no chat was created by switching
   });
 
+  it("lists the chats as rows with their last message, divided by thin lines; a row opens its chat", async () => {
+    install({
+      sessions: [
+        { id: "s-trees", title: "Decision trees", projectId: "p-ml", updated_at: hoursAgo(22) },
+        { id: "s-svm", title: "Support vectors", projectId: "p-ml", updated_at: daysAgo(9) },
+      ],
+    });
+    const user = await openWorkspace("/workspace/projects/p-ml");
+    const chats = await screen.findByRole("list", { name: "Chats in this project" });
+    const rows = within(chats).getAllByRole("listitem");
+    expect(rows.map((row) => row.querySelector(".project__chat-title").textContent)).toEqual(["Decision trees", "Support vectors"]);
+    expect(rows[0]).toHaveTextContent("Last message 22 hours ago");
+    expect(rows[1]).toHaveTextContent(`Last message ${activityDate(daysAgo(9))}`);
+    rows.forEach((row) => expect(row).toHaveClass("project__chat-row"));
+
+    // A 1px line between rows (none above the first), and a highlight on hover.
+    expect(projectsCss).toMatch(/\.project__chat-row \+ \.project__chat-row::before \{[^}]*border-top: 1px solid var\(--border-default\)/);
+    expect(projectsCss).toMatch(/\.project__chat-row:hover,\s*\.project__chat-row:focus-within \{[^}]*background: var\(--accent-soft\)/);
+
+    await user.click(within(rows[0]).getByRole("button", { name: /^Decision trees/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Decision trees" })).toBeInTheDocument();
+  });
+
   it("shows an uploaded file in Sources at once, and empty states in both tabs", async () => {
     // A project without chats or materials.
     const user = await openWorkspace("/workspace/projects/p-old");
@@ -550,7 +603,10 @@ describe("moving chats in and out of projects", () => {
 });
 
 describe("all projects", () => {
-  it("shows 30 per page with page navigation", async () => {
+  // The names on the cards, in their order.
+  const cardNames = () => [...screen.getByRole("list", { name: "Projects" }).querySelectorAll(".projects__name")].map((name) => name.textContent);
+
+  it("loads every page of projects, so all of them show as cards", async () => {
     install({
       projects: Array.from({ length: 35 }, (_, index) => ({
         id: `p-${index}`,
@@ -560,23 +616,122 @@ describe("all projects", () => {
       sessions: [],
     });
     const user = await openWorkspace("/workspace/projects");
-    const list = await screen.findByRole("list", { name: "Projects" });
-    expect(within(list).getAllByRole("button")).toHaveLength(30);
-    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await waitFor(() => expect(within(screen.getByRole("list", { name: "Projects" })).getAllByRole("listitem")).toHaveLength(35));
+    expect(cardNames()[0]).toBe("Course 01");
+    expect(cardNames().at(-1)).toBe("Course 35");
+    // Two pages were read (30 + 5); there is no page navigation.
+    expect(api.history.get.filter((request) => request.url === "/student_profile/projects" && request.params?.page_size === 30).map((request) => request.params.page)).toEqual(
+      expect.arrayContaining([1, 2])
+    );
+    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    await waitFor(() => expect(within(screen.getByRole("list", { name: "Projects" })).getAllByRole("button")).toHaveLength(5));
-    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Projects" })).getAllByRole("button")[0]).toHaveTextContent("Course 31");
-
-    await user.click(within(screen.getByRole("list", { name: "Projects" })).getByRole("button", { name: /Course 35/ }));
+    await user.click(within(screen.getByRole("list", { name: "Projects" })).getByRole("button", { name: /^Course 35/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Course 35" })).toBeInTheDocument();
+  });
+
+  it("shows each project as a card with its last activity, title on the left and the tools on the right", async () => {
+    install({
+      projects: [
+        { id: "p-ml", name: "Machine Learning", lectureIds: [KI02.id], updated_at: hoursAgo(22) },
+        { id: "p-old", name: "Old course", updated_at: daysAgo(9) },
+      ],
+    });
+    await openWorkspace("/workspace/projects");
+    const grid = await screen.findByRole("list", { name: "Projects" });
+    expect(grid).toHaveClass("projects__grid");
+    const [ml, old] = within(grid).getAllByRole("listitem");
+    expect(ml).toHaveTextContent("Machine Learning");
+    expect(ml).toHaveTextContent("22 hours ago");
+    expect(ml).toHaveTextContent("2 chats · 1 material");
+    expect(old).toHaveTextContent(activityDate(daysAgo(9)));
+    expect(old).toHaveTextContent("0 chats · 0 materials");
+
+    const head = screen.getByRole("heading", { level: 1, name: "Projects" }).closest(".projects__head");
+    expect(within(head).getByRole("button", { name: "Search projects" })).toBeInTheDocument();
+    expect(within(head).getByRole("button", { name: "Sort projects: Last active" })).toBeInTheDocument();
+    expect(within(head).getByRole("button", { name: "New project" })).toHaveClass("btn--primary");
+    // 2 columns, 1 on narrow screens.
+    expect(projectsCss).toMatch(/\.projects__grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(projectsCss).toMatch(/@media \(max-width: 640px\) \{\s*\.projects__grid \{\s*grid-template-columns: minmax\(0, 1fr\)/);
+  });
+
+  it("filters the cards by name while typing; Escape clears and closes the search", async () => {
+    const user = await openWorkspace("/workspace/projects");
+    await screen.findByRole("list", { name: "Projects" });
+    const searchButton = screen.getByRole("button", { name: "Search projects" });
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+
+    await user.click(searchButton);
+    const search = screen.getByRole("searchbox", { name: "Search projects" });
+    expect(search).toHaveFocus();
+    await user.type(search, "COURSE");
+    expect(cardNames()).toEqual(["Old course", "Older course"]);
+
+    await user.type(search, " xyz");
+    expect(screen.queryByRole("list", { name: "Projects" })).not.toBeInTheDocument();
+    expect(screen.getByText("No projects match “COURSE xyz”.")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(cardNames()).toEqual(["Machine Learning", "Linear Algebra", "Old course", "Older course"]);
+    expect(screen.getByRole("button", { name: "Search projects" })).toHaveFocus();
+  });
+
+  it("sorts the cards by last activity (default) or by name", async () => {
+    const user = await openWorkspace("/workspace/projects");
+    await screen.findByRole("list", { name: "Projects" });
+    expect(cardNames()).toEqual(["Machine Learning", "Linear Algebra", "Old course", "Older course"]);
+
+    await user.click(screen.getByRole("button", { name: "Sort projects: Last active" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Last active", "Name (A–Z)"]);
+    await user.click(screen.getByRole("menuitem", { name: "Name (A–Z)" }));
+    expect(cardNames()).toEqual(["Linear Algebra", "Machine Learning", "Old course", "Older course"]);
+    expect(screen.getByRole("button", { name: "Sort projects: Name (A–Z)" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Sort projects: Name (A–Z)" }));
+    await user.click(screen.getByRole("menuitem", { name: "Last active" }));
+    expect(cardNames()).toEqual(["Machine Learning", "Linear Algebra", "Old course", "Older course"]);
+  });
+
+  it("offers Rename and Delete in a card's ⋯, shown on hover or focus", async () => {
+    const user = await openWorkspace("/workspace/projects");
+    const grid = await screen.findByRole("list", { name: "Projects" });
+    const card = within(grid).getAllByRole("listitem")[1];
+    const more = within(card).getByRole("button", { name: "More actions for Linear Algebra" });
+    // Hidden with a mouse until the card is hovered or focused (or its list is open).
+    expect(projectsCss).toMatch(/\.projects__more > \.icon-btn \{\s*opacity: 0;/);
+    expect(projectsCss).toMatch(
+      /\.projects__card:hover \.projects__more > \.icon-btn,\s*\.projects__card:focus-within \.projects__more > \.icon-btn,\s*\.projects__more > \.icon-btn\[aria-expanded="true"\] \{\s*opacity: 1;/
+    );
+    expect(projectsCss).toMatch(/\.projects__card:hover,\s*\.projects__card:focus-within,\s*\.projects__card:has\(\.menu__list\) \{\s*background: var\(--bg-sunken\)/);
+
+    // Only the actions the app has: rename and delete.
+    await user.click(more);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Rename project", "Delete project"]);
+    await user.click(screen.getByRole("menuitem", { name: "Rename project" }));
+    const field = within(screen.getByRole("dialog", { name: "Rename project" })).getByLabelText("Project name");
+    await user.clear(field);
+    await user.type(field, "Linear Algebra II{Enter}");
+    await waitFor(() => expect(cardNames()).toContain("Linear Algebra II"));
+    expect(backend.projects.find((item) => item.id === "p-la").name).toBe("Linear Algebra II");
+    // Opening ⋯ didn't open the project.
+    expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "More actions for Old course" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete project" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete project?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete project" }));
+    await waitFor(() => expect(cardNames()).not.toContain("Old course"));
+    expect(backend.projects.some((item) => item.id === "p-old")).toBe(false);
   });
 
   it("invites to create the first project", async () => {
     install({ projects: [], sessions: [] });
+    const user = userEvent.setup();
     renderApp("/workspace/projects");
     expect(await screen.findByRole("heading", { name: "No projects yet" })).toBeInTheDocument();
+    const empty = screen.getByRole("heading", { name: "No projects yet" }).closest(".chat__empty");
+    await user.click(within(empty).getByRole("button", { name: "New project" }));
+    expect(screen.getByRole("dialog", { name: "New project" })).toBeInTheDocument();
   });
 });

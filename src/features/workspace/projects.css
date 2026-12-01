@@ -122,8 +122,7 @@ button.project-tag--button:hover {
   position: static;
   opacity: 1;
 }
-.project__chats,
-.projects__list {
+.project__chats {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -131,7 +130,7 @@ button.project-tag--button:hover {
   padding: 0;
   list-style: none;
 }
-/* The project's chats: one row each (title, last activity), with lines between them. */
+/* The project's chats: one row each (title, "Last message …" under it), with 1px lines between them. */
 .project__chats {
   gap: 0;
 }
@@ -176,15 +175,22 @@ button.project-tag--button:hover {
   color: var(--text-primary);
   cursor: pointer;
 }
-.project__chat-title {
+.project__chat-text {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) 0;
+}
+.project__chat-title,
+.project__chat-date {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .project__chat-date {
-  flex: none;
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
@@ -205,16 +211,13 @@ button.project-tag--button:hover {
 .project__chat-row:has(.menu__list) .project__chat-more > .icon-btn {
   opacity: 1;
 }
-.project__chat-row:has(.menu__list) .project__chat-date {
-  visibility: hidden;
-}
 .project__chats:has(.menu__list) .project__chat-row:not(:has(.menu__list)) {
   pointer-events: none;
 }
 .project__chat-more .menu__list {
   min-width: 190px;
 }
-/* With a mouse, ⋯ takes the date's place on hover or focus (and while its list is open). */
+/* With a mouse, ⋯ shows at the row's end on hover or focus (and while its list is open). */
 @media (hover: hover) and (pointer: fine) {
   /* Centred without a transform: a transform would trap the open list under the next rows. */
   .project__chat-more {
@@ -233,9 +236,11 @@ button.project-tag--button:hover {
   .project__chat-more > .icon-btn[aria-expanded="true"] {
     opacity: 1;
   }
-  .project__chat-row:hover .project__chat-date,
-  .project__chat-row:focus-within .project__chat-date {
-    visibility: hidden;
+  /* The title and date make room for it. */
+  .project__chat-row:hover .project__chat,
+  .project__chat-row:focus-within .project__chat,
+  .project__chat-row:has(.menu__list) .project__chat {
+    padding-right: 44px;
   }
 }
 
@@ -285,61 +290,174 @@ button.project-tag--button:hover {
   overflow-y: auto;
 }
 
-/* All projects */
+/* All projects: a large title with search, sort and New project, the projects as cards. */
+.projects__scroll {
+  max-width: 880px;
+  gap: var(--space-5);
+}
+.projects__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.projects__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.projects__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.projects__tools .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+.projects__search.field__input {
+  width: min(240px, 50vw);
+  height: 36px;
+}
+/* The close button beside it clears and closes: no second × from the browser. */
+.projects__search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.projects__tools .btn {
+  height: 36px;
+}
+.projects__sort {
+  position: relative;
+}
+.projects__sort .menu__list {
+  min-width: 180px;
+}
 .projects .chat__empty .btn {
   align-self: center;
 }
-.projects__item {
-  width: 100%;
-  min-height: 56px;
+.projects__empty {
+  padding-top: 10vh;
+}
+.projects__no-match {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  background: var(--bg-surface);
-  text-align: left;
-  color: var(--text-primary);
-}
-.projects__item:hover {
-  border-color: var(--accent);
-}
-.projects__list {
   gap: var(--space-2);
+}
+.projects__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.projects__card {
+  position: relative;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+  transition: background-color 0.12s ease;
+}
+/* Slightly darker on hover (and while its ⋯ list is open, on top of the cards around it). */
+.projects__card:hover,
+.projects__card:focus-within,
+.projects__card:has(.menu__list) {
+  background: var(--bg-sunken);
+}
+.projects__card:has(.menu__list) {
+  z-index: 5;
+}
+.projects__open {
+  width: 100%;
+  min-height: 84px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.projects__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .projects__text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 .projects__name,
+.projects__activity,
 .projects__meta {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .projects__name {
+  font-size: var(--text-lg);
   font-weight: 600;
 }
-.projects__meta {
-  font-size: 12.5px;
-  color: var(--text-secondary);
-}
-.projects__pages {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-}
-.projects__page {
+.projects__activity {
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
+.projects__meta {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.projects__more {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+.projects__more .menu__list {
+  min-width: 180px;
+}
+/* With a mouse, ⋯ shows on hover or focus (and while its list is open); the name makes room. */
+@media (hover: hover) and (pointer: fine) {
+  .projects__more > .icon-btn {
+    opacity: 0;
+  }
+  .projects__card:hover .projects__more > .icon-btn,
+  .projects__card:focus-within .projects__more > .icon-btn,
+  .projects__more > .icon-btn[aria-expanded="true"] {
+    opacity: 1;
+  }
+}
+.projects__card:hover .projects__open,
+.projects__card:focus-within .projects__open {
+  padding-right: 48px;
+}
+@media (max-width: 640px) {
+  .projects__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .projects__title {
+    font-size: 24px;
+  }
+}
 
-/* Projects in the menu: the 3 most recently active, + and "View all projects". */
+/* Projects in the menu: the "Projects" row (opens all projects, + at its end), then the 3 most recently active. */
 .cf-projects {
   display: flex;
   flex-direction: column;
@@ -348,12 +466,46 @@ button.project-tag--button:hover {
 .cf-projects__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 2px 2px 2px 6px;
+  min-height: 40px;
+  border-radius: 10px;
 }
-.cf-projects__head .icon-btn {
-  width: 28px;
-  height: 28px;
+.cf-projects__head:hover {
+  background: var(--accent-soft);
+}
+.cf-projects__head--current,
+.cf-projects__head--current:hover {
+  background: var(--accent-hover);
+}
+.cf-projects__link {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.cf-projects__link > svg {
+  flex: none;
+  color: var(--accent);
+}
+.cf-projects__link[aria-current="page"] {
+  font-weight: 600;
+}
+.cf-projects__link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.cf-projects__new.icon-btn {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-right: 5px;
   color: var(--accent);
 }
 .cf-projects__list {
@@ -568,11 +720,6 @@ button.cf-project-chat:hover {
     opacity: 1;
   }
 }
-/* "New project" under New chat at the top of the menu. */
-.cf-projects__all {
-  align-self: flex-start;
-  margin: 4px 10px 0;
-}
 /* A chat row with its project's tag: the tag stays short so the title keeps most of the row. */
 .cf-chat .project-tag {
   max-width: 84px;
@@ -649,9 +796,6 @@ button.cf-project-chat:hover {
   .project__scroll {
     gap: var(--space-5);
     padding: var(--space-4) var(--space-3) var(--space-6);
-  }
-  .project__chat-date {
-    display: none;
   }
   .chat__project {
     max-width: 35%;
