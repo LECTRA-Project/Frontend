@@ -99,6 +99,10 @@ const PATHS = {
   arrowRight: <path d="M4 10h12M11 5l5 5-5 5" />,
   arrowUp: <path d="M10 16V4M5 9l5-5 5 5" />,
   arrowDown: <path d="M10 4v12M5 11l5 5 5-5" />,
+  // Empty space the size of an icon (lines up menu items where only one has a ✓).
+  blank: null,
+  // Sort: an arrow down and an arrow up side by side.
+  sort: <path d="M6.5 4v12M3.5 13l3 3 3-3M13.5 16V4M10.5 7l3-3 3 3" />,
   trash: (
     <>
       <path d="M3.5 5.5h13M8 5.5V3.5h4v2M5 5.5l.8 11a1 1 0 0 0 1 .9h6.4a1 1 0 0 0 1-.9l.8-11" />

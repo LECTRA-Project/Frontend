@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import ConfirmDialog from "../../../components/ui/ConfirmDialog.jsx";
 import CompletionRing from "../../../components/ui/CompletionRing.jsx";
@@ -58,8 +59,10 @@ const PROJECT_CHATS_SHOWN = 3;
     onRemoveChatFromProject(session)  makes a project's chat a normal chat (none: not offered)
     available                     false when the server has no chat API
 
-  Projects (a course's materials and chats together): a section above the chats with the 3 most recently active projects, + (a new project) and,
-  with more than 3, "View all projects". Each project is a folder: the arrow shows its chats
+  Projects (a course's materials and chats together): a section above the chats. Its first row,
+  "Projects", is a menu item like New chat: a link to all projects (/workspace/projects, highlighted
+  with aria-current while that page is open), with + (a new project) at its end, which only opens
+  the New project dialog. Under it the 3 most recently active projects. Each project is a folder: the arrow shows its chats
   (the latest 3; the project page, opened from its name, lists all of them) and "New chat" among them
   (the only one: the project row has no +) starts another chat in it — a project can have any number of chats. The project of the open chat
   or page starts unfolded. A chat in a project is listed only under its project (not in the
@@ -70,7 +73,9 @@ const PROJECT_CHATS_SHOWN = 3;
     projectsAvailable   true when the server has projects (the collapsed rail then offers
                         "New project"; open, the + of the Projects section does)
     currentProjectId    the project open on its page, or the open chat's project
-    onOpenProject(id), onNewProject(), onViewAllProjects()
+    onOpenProject(id), onNewProject()
+    projectsPageOpen    true while all projects (/workspace/projects) are shown
+    onOpenProjects()    called when "Projects" is clicked (before the link navigates)
     onNewProjectChat(project)   starts a new chat in the project (none: not offered)
     onRenameProject(project)    opens "Rename project" for a project (none: not offered)
     onRemoveProject(project)    deletes a project after confirmation (DeleteProjectDialog:
@@ -115,7 +120,8 @@ export default function ChatSidebar({
   currentProjectId = null,
   onOpenProject = () => {},
   onNewProject = () => {},
-  onViewAllProjects = () => {},
+  projectsPageOpen = false,
+  onOpenProjects = () => {},
   onNewProjectChat = null,
   onRemoveProject = null,
   onRenameProject = null,
@@ -322,11 +328,29 @@ export default function ChatSidebar({
 
           {projects && (
             <section className="cf-projects" aria-labelledby="cf-projects-title">
-              <div className="cf-projects__head">
-                <h2 id="cf-projects-title" className="cf-section-title">
-                  {t("Projects")}
-                </h2>
-                <IconButton icon="plus" label={t("New project")} onClick={onNewProject} disabled={!available} />
+              {/* A menu item: the row opens all projects; its + only opens the New project dialog. */}
+              <div className={`cf-projects__head ${projectsPageOpen ? "cf-projects__head--current" : ""}`}>
+                <Link
+                  to="/workspace/projects"
+                  className="cf-projects__link"
+                  aria-current={projectsPageOpen ? "page" : undefined}
+                  onClick={onOpenProjects}
+                >
+                  <Icon name="folder" size={16} />
+                  <span id="cf-projects-title">{t("Projects")}</span>
+                </Link>
+                <IconButton
+                  icon="plus"
+                  label={t("New project")}
+                  className="cf-projects__new"
+                  disabled={!available}
+                  onClick={(event) => {
+                    // Never the row's navigation.
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onNewProject();
+                  }}
+                />
               </div>
               {projects.recent.length === 0 ? (
                 <button type="button" className="cf-project cf-project--empty" onClick={onNewProject} disabled={!available}>
@@ -430,12 +454,6 @@ export default function ChatSidebar({
                     );
                   })}
                 </ul>
-              )}
-              {/* Only when the menu can't list them all. */}
-              {projects.total > projects.recent.length && (
-                <button type="button" className="cf-link-button cf-projects__all" onClick={onViewAllProjects}>
-                  {t("View all projects")}
-                </button>
               )}
             </section>
           )}
