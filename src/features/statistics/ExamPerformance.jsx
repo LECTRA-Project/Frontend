@@ -1,16 +1,14 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import Button from "../../components/ui/Button.jsx";
 import Icon from "../../components/ui/Icon.jsx";
-import { getExamStats } from "../../api/services/statistics.js";
 import { formatExamDate } from "../exam/examFormat.js";
 import { t, useI18n } from "../../i18n/i18n.js";
 import PerformanceChart from "./PerformanceChart.jsx";
 import {
   correctOfText,
   examsText,
-  lastWeeksFrom,
   percentText,
   practiceLectureIds,
   questionTypeLabel,
@@ -19,7 +17,12 @@ import "./examPerformance.css";
 
 /*
   Statistics → "Exam performance": how the student's submitted exams went
-  (GET /api/stats/exams), between the overall cards and the course completion.
+  (GET /api/stats/exams), below the overall cards.
+
+  The page shows it in two places (StatisticsPage.jsx): this card in the left column, and
+  the weakest concepts and the history as their own cards in the right column
+  (ExamConceptsAndHistory). Both follow the same period: the page holds it, with the stats,
+  in useExamPerformance (useExamPerformance.js).
 
   - Header: the number of exams, their average and best score, and the period
     (All time / Last 4 weeks, sent as `from`).
@@ -42,37 +45,6 @@ const RANGES = [
   { value: "all", label: () => t("All time") },
   { value: "4w", label: () => t("Last 4 weeks") },
 ];
-
-/* The stats for the period; a newer period or a retry cancels the request before it. */
-function useExamStats(range, projectId) {
-  const [attempt, setAttempt] = useState(0);
-  // The answer to the request `key`; while it doesn't belong to the current key, it is loading.
-  const key = `${range}:${attempt}`;
-  const [result, setResult] = useState({ key: null, data: null, error: null });
-  // Once any exam was seen the period stays offered, also while a new period loads.
-  const [hasExams, setHasExams] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    getExamStats({ from: range === "4w" ? lastWeeksFrom(4) : undefined, projectId, signal: controller.signal }).then(
-      (data) => {
-        setResult({ key, data, error: null });
-        if (data?.exams_submitted > 0) setHasExams(true);
-      },
-      (error) => {
-        if (!controller.signal.aborted) setResult({ key, data: null, error });
-      }
-    );
-    return () => controller.abort();
-  }, [key, range, projectId]);
-  const loading = result.key !== key;
-  return {
-    data: loading ? null : result.data,
-    error: loading ? null : result.error,
-    loading,
-    hasExams,
-    retry: () => setAttempt((value) => value + 1),
-  };
-}
 
 function Meter({ percent, label, best }) {
   const value = Math.min(100, Math.max(0, percent ?? 0));
@@ -99,6 +71,19 @@ function Block({ title, children, className = "" }) {
       <h3 id={id} className="exam-stats__heading">
         {title}
       </h3>
+      {children}
+    </section>
+  );
+}
+
+/* Weakest concepts and History: their own card in the page's right column. */
+function SideCard({ title, children }) {
+  const id = useId();
+  return (
+    <section className="card exam-stats__side" aria-labelledby={id}>
+      <h2 id={id} className="card__title exam-stats__side-title">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -174,7 +159,7 @@ function ByType({ types }) {
 function WeakestConcepts({ concepts, stats }) {
   const navigate = useNavigate();
   return (
-    <Block title={t("Weakest concepts")} className="exam-stats__block--wide">
+    <SideCard title={t("Weakest concepts")}>
       {concepts.length === 0 ? (
         <p className="exam-stats__muted">{t("A concept shows here once it was asked in at least 2 questions.")}</p>
       ) : (
@@ -206,7 +191,7 @@ function WeakestConcepts({ concepts, stats }) {
           })}
         </ol>
       )}
-    </Block>
+    </SideCard>
   );
 }
 
@@ -219,7 +204,7 @@ function History({ history }) {
   const rows = showAll ? history : history.slice(0, HISTORY_ROWS);
 
   return (
-    <Block title={t("History")} className="exam-stats__block--wide">
+    <SideCard title={t("History")}>
       <div className="exam-stats__scroll" role="region" aria-labelledby={captionId} tabIndex={0}>
         <table className="exam-stats__table">
           <caption id={captionId} className="visually-hidden">
@@ -276,7 +261,7 @@ function History({ history }) {
           {showAll ? t("Show fewer") : t("Show all {count} exams", { count: history.length })}
         </Button>
       )}
-    </Block>
+    </SideCard>
   );
 }
 
@@ -317,12 +302,23 @@ function Empty({ range, onAllTime }) {
   );
 }
 
-/* `projectId`: only the exams on that project's lectures. */
-export default function ExamPerformance({ projectId = null }) {
+/* The weakest concepts and the history, for the period chosen in ExamPerformance. */
+export function ExamConceptsAndHistory({ exam }) {
   useI18n(); // re-render in a new interface language
-  const [range, setRange] = useState("all");
-  const { data, error, loading, hasExams, retry } = useExamStats(range, projectId);
-  const empty = !loading && !error && data && !data.exams_submitted;
+  const { data, error, loading, empty } = exam;
+  if (loading || error || empty || !data) return null;
+  return (
+    <>
+      {data.weakest_concepts && <WeakestConcepts concepts={data.weakest_concepts} stats={data} />}
+      {data.history?.length > 0 && <History history={data.history} />}
+    </>
+  );
+}
+
+/* `exam`: from useExamPerformance. */
+export default function ExamPerformance({ exam }) {
+  useI18n(); // re-render in a new interface language
+  const { data, error, loading, hasExams, retry, range, setRange, empty } = exam;
 
   let body;
   if (loading) {
@@ -350,8 +346,6 @@ export default function ExamPerformance({ projectId = null }) {
           {data.by_week?.length > 0 && <WeeklyChart weeks={data.by_week} />}
           {data.by_lecture?.length > 0 && <ByLecture lectures={data.by_lecture} />}
           {data.by_type?.length > 0 && <ByType types={data.by_type} />}
-          {data.weakest_concepts && <WeakestConcepts concepts={data.weakest_concepts} stats={data} />}
-          {data.history?.length > 0 && <History history={data.history} />}
         </div>
       </>
     );

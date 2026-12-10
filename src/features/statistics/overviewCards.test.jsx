@@ -200,7 +200,8 @@ describe("overview cards on the Statistics page", () => {
       expect.stringContaining("Step 3: Take an exam"),
     ]);
     expect(steps[1]).toHaveTextContent("A page counts once it has been on screen for 2 seconds.");
-    expect(within(steps[0]).getByRole("link", { name: "Upload a lecture" })).toHaveAttribute("href", "/workspace");
+    // The steps only explain; the "Upload a lecture" button was taken out.
+    expect(within(section).queryByRole("link")).not.toBeInTheDocument();
     expect(within(section).queryByText("Exams taken")).not.toBeInTheDocument();
     expect(section.querySelector("dl")).toBeNull();
   });

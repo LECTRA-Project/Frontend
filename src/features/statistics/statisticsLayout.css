@@ -1,0 +1,61 @@
+/* Statistics → the page's two columns (StatisticsPage.jsx)
+
+   Wide screens: the overall cards and exam performance on the left (52%), course
+   completion, the weakest concepts and the history on the right (48%). Narrower screens:
+   one column, in that order. The sections keep their own look; only their place changes. */
+
+.stats-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.stats-layout__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+/* The column gap spaces the sections, instead of their own top margin. */
+.stats-layout .exam-stats,
+.stats-layout .completion {
+  margin-top: 0;
+}
+
+@media (min-width: 1100px) {
+  .stats-layout {
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+  }
+}
+
+/* The overall cards: six in a row where they fit, else three, or two on a phone. The cards
+   follow the width of their column, not the screen. */
+.stats-layout .overview {
+  container-type: inline-size;
+}
+.stats-layout .overview__cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (min-width: 420px) {
+  .stats-layout .overview__cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 660px) {
+  .stats-layout .overview__cards {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stats-layout .overview__card {
+    padding-inline: 12px;
+  }
+}
+/* A long value ("1 h 35 min") wraps inside its card instead of running out of it. */
+.stats-layout .overview__value {
+  white-space: normal;
+}
+
+/* Weakest concepts and History as their own cards (ExamPerformance.jsx → SideCard). */
+.exam-stats__side-title {
+  margin: 0 0 var(--space-3);
+}
