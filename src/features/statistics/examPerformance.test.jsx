@@ -106,7 +106,10 @@ async function openSection(name = "Exam performance") {
   return { user, section, ...result };
 }
 
-const part = (section, name) => within(section).getByRole("region", { name });
+// The weakest concepts and the history are their own cards in the right column, so they
+// are looked up on the page; the per-lecture and per-type parts stay in the section.
+const SIDE_CARDS = ["Weakest concepts", "History", "Schwächste Konzepte", "Verlauf"];
+const part = (section, name) => (SIDE_CARDS.includes(name) ? screen : within(section)).getByRole("region", { name });
 const texts = (list) => within(list).getAllByRole("listitem").map((item) => item.textContent.replace(/\s+/g, " ").trim());
 const examRequests = () => api.history.get.filter((request) => request.url === "/stats/exams");
 
@@ -194,8 +197,8 @@ describe("exam performance on the Statistics page", () => {
 
   it("Practice this opens the exam setup with the concept's lectures, leaving out deleted ones", async () => {
     setup();
-    const { user, section, router } = await openSection();
-    await user.click(await within(section).findByRole("button", { name: "Practice this: gini index" }));
+    const { user, router } = await openSection();
+    await user.click(await screen.findByRole("button", { name: "Practice this: gini index" }));
 
     expect(await screen.findByRole("heading", { name: "New exam" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/workspace/exam");

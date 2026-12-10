@@ -7,6 +7,9 @@
   margin: 0 auto;
   padding: var(--space-8) var(--space-4) 64px;
 }
+.page-shell__main--wide {
+  max-width: 1440px;
+}
 .page-shell__back {
   display: inline-flex;
   align-items: center;

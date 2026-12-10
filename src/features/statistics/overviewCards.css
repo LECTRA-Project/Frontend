@@ -154,20 +154,3 @@
   font-weight: 600;
   color: var(--text-primary);
 }
-.overview__step-link {
-  flex: none;
-  text-decoration: none;
-}
-
-/* Phones: the link goes under its step. */
-@media (max-width: 560px) {
-  .overview__step {
-    flex-wrap: wrap;
-  }
-  .overview__step-body {
-    flex-basis: calc(100% - 36px - var(--space-3));
-  }
-  .overview__step-link {
-    margin-left: calc(36px + var(--space-3));
-  }
-}
