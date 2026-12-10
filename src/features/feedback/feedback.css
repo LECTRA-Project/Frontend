@@ -195,3 +195,88 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The feedback card (FeedbackPrompt.jsx): bottom-right, above the page but below dialogs
+   (50). It sits above the chat's message box (about 130 px high), so it never covers the
+   input or the Send button. */
+.feedback-prompt {
+  position: fixed;
+  right: var(--space-5);
+  bottom: 148px;
+  z-index: 44;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(320px, calc(100vw - 32px));
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-pop);
+}
+.feedback-prompt__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.feedback-prompt__title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.feedback-prompt__close {
+  margin: -6px -6px 0 0;
+  flex: none;
+}
+.feedback-prompt__stars {
+  display: flex;
+  gap: 2px;
+}
+.feedback-prompt__star {
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--border-strong);
+  cursor: pointer;
+}
+.feedback-prompt__star--on {
+  color: var(--warning);
+}
+.feedback-prompt__star--on svg {
+  fill: currentColor;
+}
+.feedback-prompt__star:focus-visible,
+.feedback-prompt__link:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 2px;
+}
+.feedback-prompt__actions {
+  display: flex;
+  gap: var(--space-4);
+}
+.feedback-prompt__link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.feedback-prompt__link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+/* A phone: across the bottom, with the 16 px gutter. */
+@media (max-width: 760px) {
+  .feedback-prompt {
+    right: 16px;
+    left: 16px;
+    bottom: 140px;
+    width: auto;
+  }
+}

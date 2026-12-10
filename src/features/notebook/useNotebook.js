@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { t } from "../../i18n/i18n.js";
 import { createNotebook, NotebookFormatError, parseIpynb, titleFromFileName } from "../../services/notebook/ipynb.js";
-import { loadNotebook, saveNotebook } from "../../services/notebook/notebookStorage.js";
+import { loadNotebook, loadNotebookSource, saveNotebook, saveNotebookSource } from "../../services/notebook/notebookStorage.js";
 import { initialNotebookState, notebookReducer } from "./notebookReducer.js";
 
 // Changes are saved to the browser this long after the last edit.
@@ -67,6 +67,15 @@ async function readNotebookFile(file) {
 
   kernel   a PythonKernel (services/python/pythonKernel.js)
   userKey  identifies the signed-in user, so each user has their own saved notebook
+
+  `source` is the lecture id the notebook was loaded from (openMaterial), or null for the
+  student's own notebook (a new one, or a file they picked). It is saved in the browser
+  too, and follows the notebook: confirming an open takes the new one's.
+
+  Each notebook material has its own working copy in the browser: leaving it for another
+  notebook keeps the edits there, and opening the material again brings them back. So
+  going from one material's notebook to another's needs no confirmation; only replacing
+  the student's own notebook asks first (it has no other copy).
 */
 export function useNotebook(kernel, userKey) {
   const [initial] = useState(() => restoreNotebook(userKey));
@@ -77,6 +86,9 @@ export function useNotebook(kernel, userKey) {
   const [notice, setNotice] = useState(initial.loadError ? { kind: "error", text: initial.loadError } : null);
   const [lastRunFailed, setLastRunFailed] = useState(false);
   const [pendingOpen, setPendingOpen] = useState(null); // notebook from a file, waiting for confirmation
+  const pendingSource = useRef(null); // the lecture pendingOpen comes from (or null)
+  const [source, setSource] = useState(() => loadNotebookSource(userKey));
+  const sourceRef = useRef(source);
 
   const queueRef = useRef([]); // ids of cells waiting to run, in order
   const processingRef = useRef(false);
@@ -191,16 +203,34 @@ export function useNotebook(kernel, userKey) {
 
   /* ---------- Opening and replacing notebooks ---------- */
 
+  // The working copy of a notebook material (the notebook as the student left it).
+  const copyKey = useCallback((lectureId) => `${userKey}:lecture:${lectureId}`, [userKey]);
+
+  /* Keeps the open notebook as its material's working copy; false if the browser refused. */
+  const keepCopy = useCallback(() => {
+    if (!sourceRef.current) return false;
+    try {
+      saveNotebook(copyKey(sourceRef.current), store.getState().notebook);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [store, copyKey]);
+
   const replaceNotebook = useCallback(
-    (notebook) => {
+    (notebook, from = null) => {
+      if (sourceRef.current !== from) keepCopy();
       abortQueue();
       dispatch({ type: "replace", notebook });
       setPendingOpen(null);
+      sourceRef.current = from;
+      setSource(from);
+      saveNotebookSource(userKey, from);
       setLastRunFailed(false);
       // A different notebook gets a fresh kernel, as in Jupyter.
       if (kernel.getSnapshot().status !== "stopped") kernel.restart().catch(() => {});
     },
-    [dispatch, abortQueue, kernel]
+    [dispatch, abortQueue, kernel, userKey, keepCopy]
   );
 
   /* Reads an .ipynb file; opens it directly into an empty notebook, otherwise asks first. */
@@ -209,13 +239,52 @@ export function useNotebook(kernel, userKey) {
       setNotice(null);
       try {
         const notebook = await readNotebookFile(file);
-        if (store.getState().notebook.cells.length === 0) replaceNotebook(notebook);
-        else setPendingOpen(notebook);
+        // From a material's notebook (kept as its copy) or an empty one: at once.
+        if (keepCopy() || store.getState().notebook.cells.length === 0) replaceNotebook(notebook);
+        else {
+          pendingSource.current = null;
+          setPendingOpen(notebook);
+        }
       } catch (error) {
         setNotice({ kind: "error", text: error.message });
       }
     },
-    [store, replaceNotebook]
+    [store, keepCopy, replaceNotebook]
+  );
+
+  /*
+    Opens a notebook material: its working copy if there is one, else the file from
+    `getFile()` (which may reject: the caller shows that). Already open: nothing to do.
+    From another material's notebook it switches at once (that one is kept as its copy);
+    from the student's own notebook with cells it asks first, as openFile does.
+  */
+  const openMaterial = useCallback(
+    async (lectureId, getFile) => {
+      setNotice(null);
+      if (sourceRef.current === lectureId) return;
+      let notebook = null;
+      try {
+        notebook = loadNotebook(copyKey(lectureId))?.notebook ?? null;
+      } catch {
+        notebook = null; // an unreadable copy: the material's file instead
+      }
+      if (!notebook) {
+        const file = await getFile();
+        try {
+          notebook = await readNotebookFile(file);
+        } catch (error) {
+          setNotice({ kind: "error", text: error.message });
+          return;
+        }
+      }
+      const kept = sourceRef.current ? keepCopy() : false;
+      if (kept || store.getState().notebook.cells.length === 0) replaceNotebook(notebook, lectureId);
+      else {
+        pendingSource.current = lectureId;
+        setPendingOpen(notebook);
+      }
+    },
+    [store, copyKey, keepCopy, replaceNotebook]
   );
 
   const actions = useMemo(
@@ -228,16 +297,18 @@ export function useNotebook(kernel, userKey) {
       interrupt: () => kernel.interrupt(),
       restartKernel,
       openFile,
-      confirmOpen: () => pendingOpen && replaceNotebook(pendingOpen),
+      openMaterial,
+      confirmOpen: () => pendingOpen && replaceNotebook(pendingOpen, pendingSource.current),
       cancelOpen: () => setPendingOpen(null),
       newNotebook: () => replaceNotebook(createNotebook()),
       dismissNotice: () => setNotice(null),
     }),
-    [dispatch, store, save, runCells, runAll, kernel, restartKernel, openFile, pendingOpen, replaceNotebook]
+    [dispatch, store, save, runCells, runAll, kernel, restartKernel, openFile, openMaterial, pendingOpen, replaceNotebook]
   );
 
   return {
     notebook: state.notebook,
+    source,
     runState: state.runState,
     saveInfo: { ...saveInfo, isDirty },
     notice,

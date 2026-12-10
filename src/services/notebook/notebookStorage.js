@@ -45,3 +45,29 @@ export function saveNotebook(userKey, notebook) {
   }
   return savedAt;
 }
+
+/*
+  The lecture the notebook was loaded from (a notebook material opened from a chat), or
+  null for the student's own notebook (new, or a file they opened). Kept apart from the
+  notebook, so it never ends up in a downloaded .ipynb. WorkspaceLayout uses it to close
+  the notebook when another chat doesn't have that material.
+*/
+const SOURCE_PREFIX = "lectra:notebook-source:v1:";
+
+export function loadNotebookSource(userKey) {
+  try {
+    const value = localStorage.getItem(`${SOURCE_PREFIX}${userKey}`);
+    return value || null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveNotebookSource(userKey, lectureId) {
+  try {
+    if (lectureId) localStorage.setItem(`${SOURCE_PREFIX}${userKey}`, String(lectureId));
+    else localStorage.removeItem(`${SOURCE_PREFIX}${userKey}`);
+  } catch {
+    // Only the closing on a chat switch depends on it; the notebook itself is saved apart.
+  }
+}
