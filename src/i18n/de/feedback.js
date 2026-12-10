@@ -23,4 +23,9 @@ export default {
   "Your feedback could not be sent.": "Dein Feedback konnte nicht gesendet werden.",
   "Thanks for your feedback": "Danke für dein Feedback",
   "It helps us make Lectra better.": "Es hilft uns, Lectra besser zu machen.",
+  // The feedback card (FeedbackPrompt.jsx).
+  "How is Lectra working for you?": "Wie gefällt dir Lectra?",
+  "Rate Lectra": "Lectra bewerten",
+  "Not now": "Nicht jetzt",
+  "Don’t ask again": "Nicht mehr fragen",
 };

@@ -23,14 +23,18 @@ import "./feedback.css";
   - Sent: "Thanks for your feedback" (announced to screen readers) with Done.
 
   Props:
-    onClose   closes the dialog
+    onClose         closes the dialog
+    initialTag      a type already chosen (the feedback card opens it with "feedback")
+    initialRating   a rating already chosen (only with the type Feedback); the text field
+                    then takes the focus, as the description is what is left to write
+    onSent          called once the feedback was sent
 */
 const RATINGS = [1, 2, 3, 4, 5];
 
-export default function FeedbackDialog({ onClose }) {
+export default function FeedbackDialog({ onClose, initialTag = null, initialRating = null, onSent = null }) {
   const { t } = useI18n();
-  const [tag, setTag] = useState(null);
-  const [rating, setRating] = useState(null);
+  const [tag, setTag] = useState(initialTag);
+  const [rating, setRating] = useState(initialTag === "feedback" ? initialRating : null);
   const [description, setDescription] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -76,6 +80,7 @@ export default function FeedbackDialog({ onClose }) {
     setFieldErrors({});
     try {
       await sendFeedback({ tag, description: trimmed, rating: tag === "feedback" ? rating : null });
+      onSent?.();
       if (mounted.current) setSent(true);
     } catch (err) {
       if (!mounted.current) return;
@@ -182,6 +187,7 @@ export default function FeedbackDialog({ onClose }) {
             className="field__input feedback__text"
             value={description}
             rows={5}
+            autoFocus={Boolean(initialTag)}
             maxLength={MAX_FEEDBACK_LENGTH}
             disabled={sending}
             placeholder={t("What happened, or what would you like?")}

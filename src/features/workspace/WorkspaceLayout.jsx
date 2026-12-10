@@ -1159,6 +1159,8 @@ export default function WorkspaceLayout() {
         onToggleMenu={phone ? () => setSidebarOpen((value) => !value) : null}
         notebookOpen={notebookOpen}
         onToggleNotebook={() => setNotebookOpen((value) => !value)}
+        // The feedback card waits while a file is uploading or an answer is coming in.
+        busy={chat.busy || library.uploads.some((item) => !item.error)}
       />
 
       {notice && (

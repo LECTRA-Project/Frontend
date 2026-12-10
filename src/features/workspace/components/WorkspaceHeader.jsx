@@ -6,6 +6,7 @@ import Button from "../../../components/ui/Button.jsx";
 import IconButton from "../../../components/ui/IconButton.jsx";
 import ProfileMenu from "./ProfileMenu.jsx";
 import FeedbackDialog from "../../feedback/FeedbackDialog.jsx";
+import FeedbackPrompt from "../../feedback/FeedbackPrompt.jsx";
 import { useI18n } from "../../../i18n/i18n.js";
 import { getInitials, useAuth } from "../../auth/authContext.js";
 
@@ -19,6 +20,11 @@ import { getInitials, useAuth } from "../../auth/authContext.js";
     menuOpen, onToggleMenu          the chat menu (the button is only shown on phones,
                                     where the menu is an overlay)
     notebookOpen, onToggleNotebook  shows / hides the notebook panel
+    busy                            the feedback card waits while true (an upload, an
+                                    answer still coming in)
+
+  The feedback card (FeedbackPrompt) lives here, so it can show on every signed-in page;
+  it also waits on the Exam view and while the profile menu or "Send feedback" is open.
 */
 function withoutExam(search) {
   const params = new URLSearchParams(search);
@@ -27,7 +33,7 @@ function withoutExam(search) {
   return rest ? `?${rest}` : "";
 }
 
-export default function WorkspaceHeader({ menuOpen = false, onToggleMenu = null, notebookOpen = false, onToggleNotebook = null }) {
+export default function WorkspaceHeader({ menuOpen = false, onToggleMenu = null, notebookOpen = false, onToggleNotebook = null, busy = false }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -112,6 +118,7 @@ export default function WorkspaceHeader({ menuOpen = false, onToggleMenu = null,
           {menuOpenProfile && <ProfileMenu onClose={closeMenu} onFeedback={openFeedback} />}
         </div>
         {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
+        <FeedbackPrompt userId={user?.id ?? null} busy={busy || isExamOpen || menuOpenProfile || feedbackOpen} />
       </div>
     </header>
   );
