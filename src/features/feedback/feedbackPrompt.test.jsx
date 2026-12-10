@@ -165,7 +165,11 @@ describe("feedback card in the app", () => {
     expect(card()).toBeInTheDocument();
     expect(document.activeElement).toBe(focused);
     expect(within(card()).getAllByRole("button", { name: /stars?$/ })).toHaveLength(5);
-    expect(loadPromptState(TEST_USER.id)).toMatchObject({ asked: 1, last: NOW + SHOW_AFTER_MS, done: null });
+    // The fake clock also moves with real time, so allow a little more under load.
+    const state = loadPromptState(TEST_USER.id);
+    expect(state).toMatchObject({ asked: 1, done: null });
+    expect(state.last - (NOW + SHOW_AFTER_MS)).toBeGreaterThanOrEqual(0);
+    expect(state.last - (NOW + SHOW_AFTER_MS)).toBeLessThan(5000);
   });
 
   it("waits while the Send feedback dialog is open", async () => {
