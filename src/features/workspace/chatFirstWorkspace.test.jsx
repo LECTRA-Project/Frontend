@@ -64,6 +64,7 @@ beforeEach(() => {
 afterEach(() => {
   api.restore();
   vi.unstubAllGlobals();
+  localStorage.clear(); // the notebook and where it came from are saved in the browser
 });
 
 const menu = () => screen.getByRole("navigation", { name: "Chats and this chat's materials" });
@@ -212,6 +213,112 @@ describe("chat-first workspace: chats and their materials", () => {
     expect(api.history.get.some((request) => request.url === `/student_profile/lectures/${REG.id}/file`)).toBe(true);
     expect(viewer()).toBeNull();
     expect(screen.queryByRole("region", { name: "Lecture: Regression solution" })).not.toBeInTheDocument();
+  });
+
+  it("closes a notebook loaded from a material when another chat doesn't have that material", async () => {
+    const ipynb = { nbformat: 4, nbformat_minor: 5, metadata: {}, cells: [{ cell_type: "code", source: ["x = 1"], metadata: {}, outputs: [], execution_count: null }] };
+    api.onGet(/\/student_profile\/lectures\/[^/]+\/file$/).reply(200, new Blob([JSON.stringify(ipynb)], { type: "application/x-ipynb+json" }));
+    const { user } = await openWorkspace();
+    await openChat(user, "Regression metrics");
+    await user.click(within(materialsList()).getByRole("button", { name: "Open Regression solution in the notebook" }));
+    await waitFor(() => expect(notebookPanel()).toHaveTextContent("x = 1"));
+    // Remembered in the browser with the notebook, so a reload knows it too.
+    expect(localStorage.getItem(`lectra:notebook-source:v1:${TEST_USER.id}`)).toBe(REG.id);
+
+    // A chat without the material: the notebook closes, and stays saved.
+    await openChat(user, "Hunt's algorithm");
+    await waitFor(() => expect(notebookPanel()).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Notebook" })).toHaveAttribute("aria-pressed", "false");
+    await user.click(screen.getByRole("button", { name: "Notebook" }));
+    expect(notebookPanel()).toHaveTextContent("x = 1");
+
+    // A new chat has no materials either.
+    await user.click(within(menu()).getByRole("button", { name: "New chat" }));
+    await waitFor(() => expect(notebookPanel()).not.toBeInTheDocument());
+  });
+
+  it("keeps a notebook loaded from a material open in another chat that has it too", async () => {
+    setup({
+      sessions: [
+        { id: "s-hunt", title: "Hunt's algorithm", lectureIds: [KI02.id], updated_at: daysAgo(0) },
+        { id: "s-reg", title: "Regression metrics", lectureIds: [REG.id], updated_at: daysAgo(1) },
+        { id: "s-reg2", title: "Regression again", lectureIds: [REG.id, KI02.id], updated_at: daysAgo(2) },
+      ],
+    });
+    const ipynb = { nbformat: 4, nbformat_minor: 5, metadata: {}, cells: [] };
+    api.onGet(/\/student_profile\/lectures\/[^/]+\/file$/).reply(200, new Blob([JSON.stringify(ipynb)], { type: "application/x-ipynb+json" }));
+    const { user } = await openWorkspace();
+    await openChat(user, "Regression metrics");
+    await user.click(within(materialsList()).getByRole("button", { name: "Open Regression solution in the notebook" }));
+    await waitFor(() => expect(notebookPanel()).toBeInTheDocument());
+
+    await openChat(user, "Regression again");
+    expect(within(materialsList()).getByRole("button", { name: "Open KI 02 Classification Part1 beside the chat" })).toBeInTheDocument();
+    expect(notebookPanel()).toBeInTheDocument();
+  });
+
+  it("shows each chat's own notebook when switching chats, and keeps the edits of the one left", async () => {
+    const PANDAS = lectureFixture("l-pandas", "Pandas basics", { fileType: "application/x-ipynb+json", count: 4 });
+    setup({
+      lectures: [KI02, REG, PANDAS],
+      sessions: [
+        { id: "s-hunt", title: "Hunt's algorithm", lectureIds: [KI02.id], updated_at: daysAgo(0) },
+        { id: "s-reg", title: "Regression metrics", lectureIds: [REG.id], updated_at: daysAgo(1) },
+        { id: "s-pandas", title: "Pandas practice", lectureIds: [PANDAS.id], updated_at: daysAgo(2) },
+      ],
+    });
+    const code = { [REG.id]: "y = 'regression'", [PANDAS.id]: "df = 'pandas'" };
+    api.onGet(/\/student_profile\/lectures\/[^/]+\/file$/).reply((config) => {
+      const id = config.url.split("/").at(-2);
+      const ipynb = { nbformat: 4, nbformat_minor: 5, metadata: {}, cells: [{ cell_type: "code", source: [code[id]], metadata: {}, outputs: [], execution_count: null }] };
+      return [200, new Blob([JSON.stringify(ipynb)], { type: "application/x-ipynb+json" })];
+    });
+    const fileReads = (id) => api.history.get.filter((request) => request.url === `/student_profile/lectures/${id}/file`).length;
+    const { user } = await openWorkspace();
+
+    await openChat(user, "Regression metrics");
+    await user.click(within(materialsList()).getByRole("button", { name: "Open Regression solution in the notebook" }));
+    await waitFor(() => expect(notebookPanel()).toHaveTextContent("y = 'regression'"));
+
+    // The other chat's notebook replaces it at once: no "replace the current notebook?" question.
+    await openChat(user, "Pandas practice");
+    await waitFor(() => expect(notebookPanel()).toHaveTextContent("df = 'pandas'"));
+    expect(notebookPanel()).not.toHaveTextContent("y = 'regression'");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Back: the first notebook comes from its working copy, not from the file again.
+    await openChat(user, "Regression metrics");
+    await waitFor(() => expect(notebookPanel()).toHaveTextContent("y = 'regression'"));
+    expect(fileReads(REG.id)).toBe(1);
+    expect(localStorage.getItem(`lectra:notebook:v1:${TEST_USER.id}:lecture:${PANDAS.id}`)).toContain("df = 'pandas'");
+
+    // Closed, then the Notebook button in a chat with its own notebook: that one.
+    await user.click(screen.getByRole("button", { name: "Notebook" }));
+    expect(notebookPanel()).not.toBeInTheDocument();
+    await openChat(user, "Pandas practice");
+    await user.click(screen.getByRole("button", { name: "Notebook" }));
+    await waitFor(() => expect(notebookPanel()).toHaveTextContent("df = 'pandas'"));
+    expect(fileReads(PANDAS.id)).toBe(1);
+  });
+
+  it("still asks before a notebook material replaces the student's own notebook", async () => {
+    const ipynb = { nbformat: 4, nbformat_minor: 5, metadata: {}, cells: [{ cell_type: "code", source: ["z = 3"], metadata: {}, outputs: [], execution_count: null }] };
+    api.onGet(/\/student_profile\/lectures\/[^/]+\/file$/).reply(200, new Blob([JSON.stringify(ipynb)], { type: "application/x-ipynb+json" }));
+    const own = { cells: [{ cell_type: "code", source: ["mine = 1"], metadata: {}, outputs: [], execution_count: null }], metadata: {}, nbformat: 4, nbformat_minor: 5 };
+    localStorage.setItem(`lectra:notebook:v1:${TEST_USER.id}`, JSON.stringify({ savedAt: null, title: "My work", notebook: own }));
+    const { user } = await openWorkspace();
+    await openChat(user, "Regression metrics");
+    await user.click(within(materialsList()).getByRole("button", { name: "Open Regression solution in the notebook" }));
+    expect(await screen.findByRole("dialog", { name: "Open “Regression solution”?" })).toBeInTheDocument();
+  });
+
+  it("keeps the student's own notebook open in every chat", async () => {
+    const { user } = await openWorkspace();
+    await user.click(screen.getByRole("button", { name: "Notebook" }));
+    expect(notebookPanel()).toBeInTheDocument();
+    await openChat(user, "Regression metrics");
+    await openChat(user, "Hunt's algorithm");
+    expect(notebookPanel()).toBeInTheDocument();
   });
 
   it("uploads into a new chat: the chat is created with the new lecture", async () => {

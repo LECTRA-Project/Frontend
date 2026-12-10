@@ -123,6 +123,10 @@ function useElementWidth(ref) {
     slides, notebooks, images, cited notes sections   the extracted content (LectureContentPanel)
   A notebook opened from a materials list goes straight into the runnable notebook; only a
   cited cell opens it in the viewer (which can then open it in the runnable notebook too).
+  The notebook remembers the material it was loaded from. In a chat without that material,
+  the chat's own notebook material takes its place (when the notebook is open, and on the
+  Notebook button), or the notebook closes if the chat has none. Each material keeps its
+  edits as a working copy (useNotebook). The student's own notebook stays across chats.
 
   Reading progress: the viewers report the pages on screen to the reading tracker
   (useReadingProgress / readingTracker.js), which sends the pages read to the backend for
@@ -410,6 +414,41 @@ export default function WorkspaceLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.activeId]);
 
+  // A notebook loaded from a material belongs to the chats that have that material. In
+  // another chat, `chatNotebook` is the one that chat has instead (its first notebook
+  // material), or null. The student's own notebook (new, or a file they picked) goes with
+  // every chat.
+  function otherChatNotebook() {
+    const from = notebookState.source;
+    if (!from || chatLectures.some((item) => item.id === from)) return undefined; // fits this chat
+    return chatMaterials.find((material) => material.type === "notebook") ?? null;
+  }
+
+  // Another chat, with the notebook open: that chat's notebook takes its place, or, if it
+  // has none, the notebook closes (it stays saved; the Notebook button opens it again).
+  const notebookChat = useRef(chat.activeId);
+  useEffect(() => {
+    if (notebookChat.current === chat.activeId) return;
+    notebookChat.current = chat.activeId;
+    if (!notebookOpen) return;
+    const other = otherChatNotebook();
+    if (other) openInNotebook(other);
+    else if (other === null) setNotebookOpen(false);
+    // Only a change of chat matters, not the materials changing within one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat.activeId]);
+
+  // The header's Notebook button: in a chat with its own notebook material, opens that one.
+  function toggleNotebook() {
+    if (notebookOpen) {
+      setNotebookOpen(false);
+      return;
+    }
+    const other = otherChatNotebook();
+    if (other) openInNotebook(other);
+    else setNotebookOpen(true);
+  }
+
   // A link to a lecture that isn't (or no longer is) in the student's materials. A lecture
   // just deleted here leaves the URL without that notice.
   const deletedLecture = useRef(null);
@@ -559,11 +598,14 @@ export default function WorkspaceLayout() {
     openViewer(chip.lectureId, { sourceType: chip.sourceType, sourceNumber: chip.number }, true, citedIn);
   }
 
+  // Its working copy if the student had it open before, else its file.
   async function openInNotebook(material) {
     try {
-      const blob = basic ? await downloadFromStorage(material.lecture.s3_url) : await fetchLectureFile(material.id);
+      await notebookState.actions.openMaterial(material.id, async () => {
+        const blob = basic ? await downloadFromStorage(material.lecture.s3_url) : await fetchLectureFile(material.id);
+        return new File([blob], material.lecture.original_filename, { type: "application/x-ipynb+json" });
+      });
       setNotebookOpen(true);
-      await notebookState.actions.openFile(new File([blob], material.lecture.original_filename, { type: "application/x-ipynb+json" }));
     } catch (err) {
       setNotice(
         basic
@@ -1158,7 +1200,7 @@ export default function WorkspaceLayout() {
         menuOpen={sidebarOpen}
         onToggleMenu={phone ? () => setSidebarOpen((value) => !value) : null}
         notebookOpen={notebookOpen}
-        onToggleNotebook={() => setNotebookOpen((value) => !value)}
+        onToggleNotebook={toggleNotebook}
         // The feedback card waits while a file is uploading or an answer is coming in.
         busy={chat.busy || library.uploads.some((item) => !item.error)}
       />
