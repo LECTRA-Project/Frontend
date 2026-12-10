@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { loadNotebook, saveNotebook } from "./notebookStorage.js";
+import { loadNotebook, loadNotebookSource, saveNotebook, saveNotebookSource } from "./notebookStorage.js";
 
 const notebook = {
   title: "My notes",
@@ -36,5 +36,29 @@ describe("notebookStorage", () => {
   it("throws on unreadable saved data instead of silently dropping it", () => {
     localStorage.setItem("lectra:notebook:v1:user-1", "{ broken");
     expect(() => loadNotebook("user-1")).toThrow();
+  });
+});
+
+describe("the material the notebook was loaded from", () => {
+  it("is kept per user, and cleared for the student's own notebook", () => {
+    expect(loadNotebookSource("user-1")).toBeNull();
+    saveNotebookSource("user-1", "lecture-7");
+    expect(loadNotebookSource("user-1")).toBe("lecture-7");
+    expect(loadNotebookSource("user-2")).toBeNull();
+    saveNotebookSource("user-1", null);
+    expect(loadNotebookSource("user-1")).toBeNull();
+  });
+
+  it("is never written into the notebook itself (so not into a downloaded .ipynb)", () => {
+    saveNotebookSource("user-1", "lecture-7");
+    saveNotebook("user-1", notebook);
+    expect(localStorage.getItem("lectra:notebook:v1:user-1")).not.toContain("lecture-7");
+  });
+
+  it("does nothing when the browser refuses storage", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(() => saveNotebookSource("user-1", "lecture-7")).not.toThrow();
   });
 });
