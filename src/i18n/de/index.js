@@ -11,6 +11,7 @@ import projects from "./projects.js";
 import python from "./python.js";
 import settings from "./settings.js";
 import statistics from "./statistics.js";
+import teacher from "./teacher.js";
 import workspace from "./workspace.js";
 
 /* All German texts, one file per area of the app (a text used in several areas may be in any of them). */
@@ -29,4 +30,5 @@ export default {
   ...statistics,
   ...completion,
   ...feedback,
+  ...teacher,
 };

@@ -32,6 +32,7 @@ export const TEST_USER = {
   id: "user-1",
   email: "ada@university.edu",
   full_name: "Ada Lovelace",
+  role: "student",
   created_at: "2026-10-25T16:29:23Z",
   updated_at: "2026-10-25T16:29:23Z",
 };

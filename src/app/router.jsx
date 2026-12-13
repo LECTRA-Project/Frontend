@@ -4,7 +4,7 @@ import SignInPage from "../features/auth/SignInPage.jsx";
 import CreateAccountPage from "../features/auth/CreateAccountPage.jsx";
 import ForgetPasswordPage from "../features/auth/ForgetPasswordPage.jsx";
 import ResetPasswordPage from "../features/auth/ResetPasswordPage.jsx";
-import { GuestOnly, RequireAuth } from "../features/auth/RouteGuards.jsx";
+import { GuestOnly, RequireAuth, RequireTeacher } from "../features/auth/RouteGuards.jsx";
 import WorkspaceLayout from "../features/workspace/WorkspaceLayout.jsx";
 import ChatPage from "../features/workspace/pages/ChatPage.jsx";
 import ExamPage from "../features/workspace/pages/ExamPage.jsx";
@@ -13,6 +13,7 @@ import ProjectsPage from "../features/workspace/pages/ProjectsPage.jsx";
 import MyProfilePage from "../features/profile/MyProfilePage.jsx";
 import AccountSettingsPage from "../features/profile/AccountSettingsPage.jsx";
 import StatisticsPage from "../features/statistics/StatisticsPage.jsx";
+import TeacherPage from "../features/teacher/TeacherPage.jsx";
 
 /*
   All screens of the app and their URLs.
@@ -33,6 +34,9 @@ import StatisticsPage from "../features/statistics/StatisticsPage.jsx";
   /profile             My profile
   /settings            Account settings
   /statistics          Statistics
+
+  Teachers only (students are sent to the workspace):
+  /teacher             The teacher's area: their courses
 */
 export const routes = [
   {
@@ -62,6 +66,10 @@ export const routes = [
       { path: "/profile", element: <MyProfilePage /> },
       { path: "/settings", element: <AccountSettingsPage /> },
       { path: "/statistics", element: <StatisticsPage /> },
+      {
+        element: <RequireTeacher />,
+        children: [{ path: "/teacher", element: <TeacherPage /> }],
+      },
     ],
   },
   // Unknown URLs go back to sign-in.
