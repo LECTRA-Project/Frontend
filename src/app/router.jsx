@@ -14,6 +14,7 @@ import MyProfilePage from "../features/profile/MyProfilePage.jsx";
 import AccountSettingsPage from "../features/profile/AccountSettingsPage.jsx";
 import StatisticsPage from "../features/statistics/StatisticsPage.jsx";
 import TeacherPage from "../features/teacher/TeacherPage.jsx";
+import CoursePage from "../features/teacher/CoursePage.jsx";
 
 /*
   All screens of the app and their URLs.
@@ -37,6 +38,7 @@ import TeacherPage from "../features/teacher/TeacherPage.jsx";
 
   Teachers only (students are sent to the workspace):
   /teacher             The teacher's area: their courses
+  /teacher/courses/:courseId   One course: its join code, lectures and students
 */
 export const routes = [
   {
@@ -68,7 +70,10 @@ export const routes = [
       { path: "/statistics", element: <StatisticsPage /> },
       {
         element: <RequireTeacher />,
-        children: [{ path: "/teacher", element: <TeacherPage /> }],
+        children: [
+          { path: "/teacher", element: <TeacherPage /> },
+          { path: "/teacher/courses/:courseId", element: <CoursePage /> },
+        ],
       },
     ],
   },

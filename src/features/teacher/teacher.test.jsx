@@ -16,6 +16,7 @@ afterEach(() => api.restore());
 
 function signedInAs(role) {
   api.onGet("/users/me").reply(200, ok({ ...TEST_USER, role }));
+  api.onGet("/courses").reply(200, ok([]));
 }
 
 const openProfileMenu = async (user) => {
