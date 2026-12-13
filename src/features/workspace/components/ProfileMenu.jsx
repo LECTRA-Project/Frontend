@@ -3,10 +3,10 @@ import { useNavigate } from "react-router-dom";
 
 import Icon from "../../../components/ui/Icon.jsx";
 import { useI18n } from "../../../i18n/i18n.js";
-import { getInitials, useAuth } from "../../auth/authContext.js";
+import { getInitials, isTeacher, useAuth } from "../../auth/authContext.js";
 
 /*
-  The small menu that opens under the avatar.
+  The small menu that opens under the avatar. "Teacher" is only shown to teachers.
   Closes when the user clicks outside it, presses Escape, or chooses a row.
 
   Props:
@@ -65,6 +65,7 @@ export default function ProfileMenu({ onClose, onFeedback = null }) {
         <MenuRow icon="user" label={t("My profile")} onClick={() => goTo("/profile")} />
         <MenuRow icon="sliders" label={t("Account settings")} onClick={() => goTo("/settings")} />
         <MenuRow icon="chart" label={t("Statistics")} onClick={() => goTo("/statistics")} />
+        {isTeacher(user) && <MenuRow icon="graduation" label={t("Teacher")} onClick={() => goTo("/teacher")} />}
         {onFeedback && (
           <MenuRow
             icon="message"

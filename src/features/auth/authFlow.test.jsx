@@ -574,7 +574,7 @@ describe("session", () => {
   });
 
   it("keeps guests out of every protected page", async () => {
-    for (const path of ["/workspace", "/workspace/exam", "/profile", "/settings", "/statistics"]) {
+    for (const path of ["/workspace", "/workspace/exam", "/profile", "/settings", "/statistics", "/teacher"]) {
       const { router, unmount } = renderApp(path);
       expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/");

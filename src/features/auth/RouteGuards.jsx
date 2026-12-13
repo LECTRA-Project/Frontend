@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
-import { useAuth } from "./authContext.js";
+import { isTeacher, useAuth } from "./authContext.js";
 import "./auth.css";
 
 /*
@@ -10,6 +10,7 @@ import "./auth.css";
                back to the page they asked for afterwards (or after their session
                expired). After a deliberate sign-out (signing out, changing the password)
                that page is not remembered, so signing in again opens a new chat.
+  RequireTeacher  pages for teachers only, inside RequireAuth; a student goes to the workspace.
   GuestOnly    sign-in / create-account; signed-in users go on to a new chat in the
                workspace (or the page they were sent away from).
 */
@@ -22,6 +23,12 @@ export function RequireAuth() {
     const remember = !signOutReason || signOutReason === "expired";
     return <Navigate to="/" replace state={remember ? { from: location } : null} />;
   }
+  return <Outlet />;
+}
+
+export function RequireTeacher() {
+  const { user } = useAuth();
+  if (!isTeacher(user)) return <Navigate to="/workspace" replace />;
   return <Outlet />;
 }
 
