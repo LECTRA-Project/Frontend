@@ -74,3 +74,15 @@ describe("renderAnswerMarkdown (chat answers)", () => {
     expect(html).toContain("Pay $5 and $10.");
   });
 });
+
+describe("the TeX of a rendered formula", () => {
+  it("is kept on the formula as data-tex, inline and as a block", () => {
+    const texOf = (html) => {
+      const box = document.createElement("div");
+      box.innerHTML = html;
+      return [...box.querySelectorAll(".katex")].map((formula) => formula.dataset.tex);
+    };
+    expect(texOf(renderAnswerMarkdown('Error: $e^2 < "x"$ here.'))).toEqual(['e^2 < "x"']);
+    expect(texOf(renderAnswerMarkdown("$$\\Delta = I(parent)$$"))).toEqual(["\\Delta = I(parent)"]);
+  });
+});
