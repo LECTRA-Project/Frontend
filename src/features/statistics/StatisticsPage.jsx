@@ -3,10 +3,12 @@ import { useSearchParams } from "react-router-dom";
 
 import PageShell from "../../components/PageShell.jsx";
 import OverviewCards from "./OverviewCards.jsx";
-import ExamPerformance from "./ExamPerformance.jsx";
+import ExamPerformance, { ExamConceptsAndHistory } from "./ExamPerformance.jsx";
+import useExamPerformance from "./useExamPerformance.js";
 import CourseCompletion from "./CourseCompletion.jsx";
 import ProjectPicker from "./ProjectPicker.jsx";
 import { useI18n } from "../../i18n/i18n.js";
+import "./statisticsLayout.css";
 
 /*
   Statistics: only the student's own numbers, from the backend.
@@ -16,10 +18,15 @@ import { useI18n } from "../../i18n/i18n.js";
     - Overall (OverviewCards.jsx, GET /api/stats/overview): exams, average score, pages read,
       study streak and questions asked.
     - Exam performance (ExamPerformance.jsx, GET /api/stats/exams): the average per week
-      (PerformanceChart.jsx), per lecture and question type, the weakest concepts with
-      "Practice this", and the history. It comes right after the overall cards, whose first
-      two cards (exams taken, average score) it explains in detail.
+      (PerformanceChart.jsx), per lecture and question type. It comes right after the overall
+      cards, whose first two cards (exams taken, average score) it explains in detail.
     - Course completion (CourseCompletion.jsx, GET /api/stats/completion): per lecture.
+    - Weakest concepts with "Practice this", and the history (ExamConceptsAndHistory): the
+      same exam stats, for the period chosen in Exam performance.
+
+  Layout (statisticsLayout.css): two columns on a wide screen, the overall cards and exam
+  performance on the left; course completion, the weakest concepts and the history on the
+  right. One column, in that order, on a narrower screen.
 */
 export default function StatisticsPage() {
   const { t } = useI18n();
@@ -44,11 +51,26 @@ export default function StatisticsPage() {
   // A new project loads every section again.
   const key = projectId ?? "all";
   return (
-    <PageShell title={t("Statistics")} subtitle={t("How you are doing across your lectures and exams.")}>
+    <PageShell wide title={t("Statistics")} subtitle={t("How you are doing across your lectures and exams.")}>
       <ProjectPicker projectId={projectId} onChange={chooseProject} />
-      <OverviewCards key={`overview-${key}`} projectId={projectId} />
-      <ExamPerformance key={`exams-${key}`} projectId={projectId} />
-      <CourseCompletion key={`completion-${key}`} projectId={projectId} />
+      <StatisticsSections key={key} projectId={projectId} />
     </PageShell>
+  );
+}
+
+/* The sections of one project (or all); the exam stats feed both columns. */
+function StatisticsSections({ projectId }) {
+  const exam = useExamPerformance(projectId);
+  return (
+    <div className="stats-layout">
+      <div className="stats-layout__column">
+        <OverviewCards projectId={projectId} />
+        <ExamPerformance exam={exam} />
+      </div>
+      <div className="stats-layout__column">
+        <CourseCompletion projectId={projectId} />
+        <ExamConceptsAndHistory exam={exam} />
+      </div>
+    </div>
   );
 }

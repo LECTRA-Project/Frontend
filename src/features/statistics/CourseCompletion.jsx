@@ -22,9 +22,7 @@ import "./courseCompletion.css";
     (e.g. 70% pages read + 30% best exam score). It is a button that shows and hides the
     text below it, so it works with a keyboard, a mouse and touch alike.
   - Loading, an error with "Try again", and a first-time student without lectures: "Your
-    lectures will show here", without a button (the overall cards above already show how to
-    start with "Upload a lecture", so the page has one upload button). A project without
-    materials says so.
+    lectures will show here", without a button. A project without materials says so.
 */
 
 // "52 of 65 pages"; source_type null is an image (one page: opened or not).

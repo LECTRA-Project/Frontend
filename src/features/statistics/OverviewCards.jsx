@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 
 import Button from "../../components/ui/Button.jsx";
 import Icon from "../../components/ui/Icon.jsx";
@@ -129,7 +128,6 @@ const STEPS = [
     icon: "upload",
     title: () => t("Upload a lecture"),
     text: () => t("A PDF, slides, a notebook or an image, in a chat."),
-    link: { to: "/workspace", label: () => t("Upload a lecture") },
   },
   {
     icon: "book",
@@ -161,11 +159,6 @@ function GettingStarted() {
               </span>
               <span className="overview__step-text">{step.text()}</span>
             </span>
-            {step.link && (
-              <Link to={step.link.to} className="btn btn--primary btn--sm overview__step-link">
-                {step.link.label()}
-              </Link>
-            )}
           </li>
         ))}
       </ol>

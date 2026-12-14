@@ -163,7 +163,7 @@ describe("course completion on the Statistics page", () => {
     expect(within(section).queryByRole("list")).not.toBeInTheDocument();
   });
 
-  it("offers a new student one upload button on the whole page", async () => {
+  it("shows a new student no upload button on the page", async () => {
     api.onGet("/stats/overview").reply(200, ok({
       lectures: 0, pages_read: 0, pages_total: 0, chats: 0, questions_asked: 0, exams_taken: 0,
       questions_answered: 0, average_score_percent: null, correct_percent: null, study_days: 0,
@@ -174,9 +174,8 @@ describe("course completion on the Statistics page", () => {
 
     await screen.findByText("Your lectures will show here");
     await screen.findByText("Your numbers will show here");
-    const uploads = screen.getAllByRole("link", { name: "Upload a lecture" });
-    expect(uploads).toHaveLength(1);
-    expect(within(screen.getByRole("region", { name: "Overall" })).getByRole("link", { name: "Upload a lecture" })).toBe(uploads[0]);
+    expect(screen.queryByRole("link", { name: "Upload a lecture" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Upload a lecture" })).not.toBeInTheDocument();
   });
 
   it("says when a project has no materials yet", async () => {
