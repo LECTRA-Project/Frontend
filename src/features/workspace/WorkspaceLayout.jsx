@@ -27,7 +27,7 @@ import { getChatSession, MAX_MESSAGE_LENGTH } from "../../api/services/chat.js";
 import { addProjectLecture, deleteProject, getProject, renameProject } from "../../api/services/projects.js";
 import { ChatNameDialog, MoveToProjectDialog, ProjectNameDialog } from "./components/ProjectDialogs.jsx";
 import { useProjects } from "./useProjects.js";
-import { cellContextLabel, displayChatTitle, isSameCellContext, withNotebookContext } from "../../services/notebook/cellContext.js";
+import { cellContextLabel, displayChatTitle, isSameCellContext, isSameResult, withNotebookContext } from "../../services/notebook/cellContext.js";
 import { withQuote } from "../../services/chat/quoteContext.js";
 import { useLectureChat } from "./useLectureChat.js";
 import { useChatModel } from "./useChatModel.js";
@@ -657,7 +657,14 @@ export default function WorkspaceLayout() {
   const addCellToDraft = useCallback(
     (item) => {
       const label = cellContextLabel(item);
-      if (cellContext.some((existing) => isSameCellContext(existing, item))) {
+      const added = cellContext.find((existing) => isSameCellContext(existing, item));
+      if (added && !isSameResult(added, item)) {
+        // Run again since it was added: the new error or output replaces the old one.
+        setCellContext((list) => list.map((existing) => (existing.id === added.id ? item : existing)));
+        announce(t("{label} updated in your message to the study assistant.", { label }));
+        return;
+      }
+      if (added) {
         announce(t("{label} is already in your message to the study assistant.", { label }));
         return;
       }
@@ -725,7 +732,7 @@ export default function WorkspaceLayout() {
     const cells = cellContext;
     const quoted = quote;
     const question = text || (quoted ? t("Explain this in simpler words") : text);
-    const content = withNotebookContext(withQuote(question, quoted), cells);
+    const content = withNotebookContext(withQuote(question, quoted), cells, MAX_MESSAGE_LENGTH);
     if (content.length > MAX_MESSAGE_LENGTH) {
       setTooLong(
         cells.length > 0

@@ -981,6 +981,14 @@ function ChatCell({ cell }) {
         <pre className="chat-cell__code">
           <code>{cell.source}</code>
         </pre>
+        {cell.result && (
+          <div className={`chat-cell__result chat-cell__result--${cell.result.kind}`}>
+            <span className="chat-cell__result-label">
+              {cell.result.kind === "error" ? t("Error when run") : t("Output when run")}
+            </span>
+            <pre>{cell.result.text}</pre>
+          </div>
+        )}
       </details>
     </li>
   );

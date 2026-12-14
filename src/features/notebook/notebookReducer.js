@@ -52,7 +52,12 @@ export function notebookReducer(state, action) {
     }
 
     case "edit":
-      return updateCell(state, action.id, (cell) => ({ ...cell, source: action.source }));
+      return updateCell(state, action.id, (cell) => ({
+        ...cell,
+        source: action.source,
+        // Outputs loaded with the notebook belong to the code it was loaded with.
+        ...(cell.outputs?.length > 0 && cell.ranSource === undefined ? { ranSource: cell.source } : {}),
+      }));
 
     case "delete":
       return {
@@ -105,7 +110,8 @@ export function notebookReducer(state, action) {
 
     case "start":
       return {
-        ...updateCell(state, action.id, (cell) => ({ ...cell, outputs: [] })),
+        // ranSource: the code the outputs belong to (not saved), see cellResult.js.
+        ...updateCell(state, action.id, (cell) => ({ ...cell, outputs: [], ranSource: cell.source })),
         runState: { ...state.runState, [action.id]: "running" },
       };
 

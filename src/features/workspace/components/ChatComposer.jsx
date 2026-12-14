@@ -127,6 +127,14 @@ export default function ChatComposer({
                   <pre className="composer__cell-source" tabIndex={0} aria-label={t("Source of {label}", { label })}>
                     {item.source || t("(empty cell)")}
                   </pre>
+                  {item.result && (
+                    <div className={`composer__cell-result composer__cell-result--${item.result.kind}`}>
+                      <span className="composer__cell-result-label">
+                        {item.result.kind === "error" ? t("Error when run") : t("Output when run")}
+                      </span>
+                      <pre>{item.result.text}</pre>
+                    </div>
+                  )}
                 </li>
               );
             })}

@@ -115,9 +115,9 @@ export default function NotebookPage({
     (id) => {
       const list = actions.getCells();
       const index = list.findIndex((cell) => cell.id === id);
-      return index < 0 ? null : createCellContext(list[index], index, notebook.title);
+      return index < 0 ? null : createCellContext(list[index], index, notebook.title, { running: Boolean(runState[id]) });
     },
-    [actions, notebook.title]
+    [actions, notebook.title, runState]
   );
 
   const cellActions = useMemo(
