@@ -40,13 +40,30 @@ const answerInlineMath = {
     return { type: "inlineKatex", raw: match[0], text: match[2].trim(), displayMode: match[1].length === 2 };
   },
   renderer(token) {
-    return katex.renderToString(token.text, { throwOnError: false, displayMode: token.displayMode });
+    return withTexSource(katex.renderToString(token.text, { throwOnError: false, displayMode: token.displayMode }), token.text);
   },
 };
 
+/*
+  Keeps a formula's TeX on the rendered formula as data-tex. KaTeX also writes it in a
+  MathML annotation, but DOMPurify removes that; "Ask about this" quotes a selected formula
+  as its TeX ($…$) instead of the rendered symbols.
+*/
+const escapeAttribute = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function withTexSource(html, tex) {
+  return html.replace('<span class="katex">', `<span class="katex" data-tex="${escapeAttribute(tex)}">`);
+}
+
 const answerMarked = new Marked({ gfm: true });
 // The extension's $$…$$ blocks, with the inline rule above.
-const blockMath = markedKatex({ throwOnError: false }).extensions.filter((extension) => extension.level === "block");
+const blockMath = markedKatex({ throwOnError: false })
+  .extensions.filter((extension) => extension.level === "block")
+  .map((extension) => ({
+    ...extension,
+    renderer(token) {
+      return withTexSource(extension.renderer.call(this, token), token.text);
+    },
+  }));
 answerMarked.use({ extensions: [answerInlineMath, ...blockMath] });
 
 // <style> would restyle the whole app (pandas emits one); forms and inputs have no use in notes.

@@ -28,6 +28,7 @@ import { addProjectLecture, deleteProject, getProject, renameProject } from "../
 import { ChatNameDialog, MoveToProjectDialog, ProjectNameDialog } from "./components/ProjectDialogs.jsx";
 import { useProjects } from "./useProjects.js";
 import { cellContextLabel, displayChatTitle, isSameCellContext, withNotebookContext } from "../../services/notebook/cellContext.js";
+import { withQuote } from "../../services/chat/quoteContext.js";
 import { useLectureChat } from "./useLectureChat.js";
 import { useChatModel } from "./useChatModel.js";
 import { examChatTitle, examQuestionMessage } from "../exam/askAboutAnswer.js";
@@ -207,6 +208,7 @@ export default function WorkspaceLayout() {
   const [deleting, setDeleting] = useState(null); // a lecture, in the delete-from-library dialog
   const [openedFile, setOpenedFile] = useState(null); // { key, url, file, error }
   const [cellContext, setCellContext] = useState([]); // notebook cells added to the next question
+  const [quote, setQuote] = useState(null); // a part of an answer the next question is about (#77)
   const [cellDragActive, setCellDragActive] = useState(false); // a cell is being dragged
   const [cellDragOver, setCellDragOver] = useState(false); // a touch/pen drag is over the chat
   const [draftAnnouncement, setDraftAnnouncement] = useState({ text: "", seq: 0 });
@@ -449,6 +451,11 @@ export default function WorkspaceLayout() {
     if (other) openInNotebook(other);
     else setNotebookOpen(true);
   }
+
+  // A quote belongs to an answer of the open chat: another chat starts without it.
+  useEffect(() => {
+    setQuote(null);
+  }, [chat.activeId]);
 
   // A link to a lecture that isn't (or no longer is) in the student's materials. A lecture
   // just deleted here leaves the URL without that notice.
@@ -713,15 +720,23 @@ export default function WorkspaceLayout() {
   const clearNotebookReveal = useCallback(() => setNotebookReveal(null), []);
 
   // Returns false (the composer then keeps the text) when the question can't be sent as is.
+  // With a quoted part of an answer ("Ask about this") and nothing typed, a default question.
   function handleSend(text) {
     const cells = cellContext;
-    const content = withNotebookContext(text, cells);
+    const quoted = quote;
+    const question = text || (quoted ? t("Explain this in simpler words") : text);
+    const content = withNotebookContext(withQuote(question, quoted), cells);
     if (content.length > MAX_MESSAGE_LENGTH) {
       setTooLong(
-        t("Your question with the added notebook cells is {length} characters; the limit is {limit}. Remove a cell or shorten the question.", {
-          length: content.length,
-          limit: MAX_MESSAGE_LENGTH,
-        })
+        cells.length > 0
+          ? t("Your question with the added notebook cells is {length} characters; the limit is {limit}. Remove a cell or shorten the question.", {
+              length: content.length,
+              limit: MAX_MESSAGE_LENGTH,
+            })
+          : t("Your question with the quoted part is {length} characters; the limit is {limit}. Select a shorter part or shorten the question.", {
+              length: content.length,
+              limit: MAX_MESSAGE_LENGTH,
+            })
       );
       return false;
     }
@@ -732,6 +747,8 @@ export default function WorkspaceLayout() {
     chat.send({ question: content, content, model: chatModel.selected.id }).then((ok) => {
       // Clear the sent cells only once answered; on failure they stay in the draft.
       if (ok) setCellContext((list) => list.filter((item) => !cells.some((cell) => cell.id === item.id)));
+      // The same for the quote (unless another part was chosen meanwhile).
+      if (ok && quoted) setQuote((current) => (current === quoted ? null : current));
       // A question is activity in the project: it moves up in the menu.
       if (ok && inProject) projects.reload();
     });
@@ -978,6 +995,16 @@ export default function WorkspaceLayout() {
     onAddCell: addCellToDraft,
     onRemoveCell: removeCellFromDraft,
     onOpenInNotebook: addCodeToNotebook,
+    // "Ask about this" on selected answer text: the next question is about it (one at a time).
+    quote,
+    onAskAbout: (text) => {
+      setTooLong(null);
+      setQuote(text);
+    },
+    onRemoveQuote: () => {
+      setTooLong(null);
+      setQuote(null);
+    },
     announcement: draftAnnouncement,
     // Opened from the exam results ("Ask about this"): the way back to them.
     examLink: isChatRoute && urlExamId ? hrefFor("/workspace/exam", { lectureId: urlLectureId }) : null,

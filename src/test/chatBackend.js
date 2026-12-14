@@ -38,9 +38,13 @@ export function lectureFixture(id, title, { fileType = "application/pdf", fileNa
 }
 
 export function daysAgo(days, hour = 10) {
-  const date = new Date();
+  const now = new Date();
+  const date = new Date(now);
   date.setDate(date.getDate() - days);
   date.setHours(hour, 0, 0, 0);
+  // "Today at 10:00" before 10:00 would be in the future, newer than anything the test
+  // creates now. Then it is a few minutes ago instead, a later hour still the newer one.
+  if (date > now) return new Date(now.getTime() - (25 - hour) * 60_000).toISOString();
   return date.toISOString();
 }
 
