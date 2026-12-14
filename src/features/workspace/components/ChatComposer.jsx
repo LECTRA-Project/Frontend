@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import Icon from "../../../components/ui/Icon.jsx";
 import IconButton from "../../../components/ui/IconButton.jsx";
@@ -23,6 +23,11 @@ const CELL_ICONS = { code: "code", markdown: "text", raw: "fileText" };
   `note` is shown above the input (e.g. why sending is blocked). onSend may return false
   to keep the typed text.
 
+  `quote` is a part of an answer the student chose to ask about ("Ask about this", #77): it
+  shows as a card above the input with × (onRemoveQuote), and the input gets the focus so
+  the question can be typed. With a quote, Send works with an empty input too (the chat
+  then asks a default question).
+
   Props:
     scope   { label, materials, onOpen(material) } for the materials chip, or null
     model   what useChatModel() returns: the model button beside the chip (none: no button)
@@ -34,6 +39,8 @@ export default function ChatComposer({
   onAttachClick,
   dropOver = false,
   onRemoveCell,
+  quote = null,
+  onRemoveQuote = () => {},
   disabled = false,
   attachDisabled = false,
   dropHint: dropHintProp,
@@ -55,7 +62,12 @@ export default function ChatComposer({
     input.style.height = "auto";
     input.style.height = `${input.scrollHeight}px`;
   }, [text]);
-  const canSend = text.trim().length > 0 && !disabled;
+  const canSend = (text.trim().length > 0 || Boolean(quote)) && !disabled;
+
+  // A new quote: the cursor goes to the input, ready for the question about it.
+  useEffect(() => {
+    if (quote) inputRef.current?.focus();
+  }, [quote]);
 
   function submit() {
     if (!canSend) return;
@@ -122,6 +134,19 @@ export default function ChatComposer({
         </div>
       )}
 
+      {quote && (
+        <div className="composer__quote">
+          <Icon name="quote" size={14} />
+          <p className="composer__quote-text" title={quote}>
+            <span className="visually-hidden">{t("Asking about:")} </span>
+            {quote}
+          </p>
+          <button type="button" className="composer__remove" aria-label={t("Remove the quoted text")} onClick={onRemoveQuote}>
+            ×
+          </button>
+        </div>
+      )}
+
       {note && (
         <p className="composer__note" role="status">
           {note}
@@ -136,7 +161,7 @@ export default function ChatComposer({
           ref={inputRef}
           id="composer-input"
           className="composer__input"
-          placeholder={placeholder}
+          placeholder={quote ? t("Ask about the quoted part…") : placeholder}
           value={text}
           rows={2}
           onChange={(event) => setText(event.target.value)}

@@ -55,6 +55,14 @@ const PATHS = {
   play: <path d="M6 3.5v13l10-6.5z" />,
   plus: <path d="M10 4v12M4 10h12" />,
   message: <path d="M3.5 4.5h13v9h-8l-3.5 3v-3H3.5z" />,
+  quote: (
+    <>
+      <path d="M4 15v-4a4.5 4.5 0 0 1 3.5-4.4" />
+      <path d="M4 11.5h3.5V15H4z" />
+      <path d="M11 15v-4a4.5 4.5 0 0 1 3.5-4.4" />
+      <path d="M11 11.5h3.5V15H11z" />
+    </>
+  ),
   send: (
     <>
       <path d="M17 3 8.5 11.5" />

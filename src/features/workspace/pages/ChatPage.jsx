@@ -4,6 +4,8 @@ import { Link, useOutletContext } from "react-router-dom";
 import Icon from "../../../components/ui/Icon.jsx";
 import Modal from "../../../components/ui/Modal.jsx";
 import ChatComposer from "../components/ChatComposer.jsx";
+import AskAboutSelection from "../components/AskAboutSelection.jsx";
+import { parseQuote } from "../../../services/chat/quoteContext.js";
 import { renderAnswerMarkdown, renderMarkdown } from "../../../services/notebook/markdown.js";
 import { hasDiagrams, renderDiagrams } from "../../../services/notebook/diagrams.js";
 import { LABELS as EXAM_LABELS, parseExamQuestionMessage } from "../../exam/askAboutAnswer.js";
@@ -58,6 +60,9 @@ export const NO_TEXT_ANSWER = "The selected lectures have no readable text yet";
     (ChatSidebar), so the bar has no ⋯ of its own.
   - The materials chip in the composer opens the chat's material in the viewer (with several,
     it lists them to choose from).
+  - Selecting text in an answer shows "Ask about this" (AskAboutSelection): the selection
+    becomes a quote above the message box (onAskAbout), sent with the next question and
+    shown above it in the chat (quoteContext.js).
 */
 export default function ChatPage() {
   const { chatView } = useOutletContext();
@@ -93,6 +98,9 @@ export function ChatView({
   onRetry = null,
   onOpenInNotebook = null,
   model = null,
+  quote = null,
+  onAskAbout = null,
+  onRemoveQuote = () => {},
 }) {
   const { t } = useI18n();
   const [nativeDragOver, setNativeDragOver] = useState(false);
@@ -109,6 +117,10 @@ export function ChatView({
   const empty = !loading && messages.length === 0;
   // Only the latest answer offers its suggestion, and only while a question can be sent.
   const lastMessage = messages.at(-1);
+  // A question about a quoted part of an answer is answered from that part, so the waiting
+  // bubble says "Thinking…", not "Reading your materials…".
+  const askingAboutQuote =
+    busy && lastMessage?.role === "user" && Boolean(parseQuote(parseNotebookContext(lastMessage.content ?? "").text).quote);
   const suggesting =
     !busy &&
     available === true &&
@@ -290,7 +302,11 @@ export function ChatView({
                   <span />
                 </span>
                 <span className="chat-thinking__label">
-                  {slow ? t("Still working — the AI can take a minute or two when it’s busy…") : t("Reading your materials…")}
+                  {slow
+                    ? t("Still working — the AI can take a minute or two when it’s busy…")
+                    : askingAboutQuote
+                      ? t("Thinking…")
+                      : t("Reading your materials…")}
                 </span>
               </li>
             )}
@@ -319,6 +335,8 @@ export function ChatView({
           disabled={busy || available !== true}
           scope={count > 0 ? { label: scopeLabel, materials, onOpen: onOpenMaterial } : null}
           model={model}
+          quote={quote}
+          onRemoveQuote={onRemoveQuote}
         />
       </div>
 
@@ -328,6 +346,8 @@ export function ChatView({
       <p className="visually-hidden" role="status">
         <span key={copyNote.seq}>{copyNote.text}</span>
       </p>
+
+      <AskAboutSelection scrollRef={scrollRef} enabled={available === true && Boolean(onAskAbout)} onAsk={(text) => onAskAbout?.(text)} />
 
       {copyFallback !== null && <CopyFallbackDialog text={copyFallback} onClose={() => setCopyFallback(null)} />}
 
@@ -346,8 +366,11 @@ function StudentMessage({ message, onCopy, onResend, canResend }) {
   const [draft, setDraft] = useState(null); // the text being edited, or null
   const [copied, setCopied] = useState(false);
   const exam = parseExamQuestionMessage(message.content);
-  // Notebook cells added to the question are shown as code cards, not as the raw text block.
-  const { text, cells } = exam ? { text: message.content, cells: [] } : parseNotebookContext(message.content);
+  // Notebook cells added to the question are shown as code cards, and a quoted part of an
+  // answer above the question, not as the raw text blocks.
+  const withCells = exam ? { text: message.content, cells: [] } : parseNotebookContext(message.content);
+  const { cells } = withCells;
+  const { text, quote } = exam ? { text: withCells.text, quote: null } : parseQuote(withCells.text);
 
   useEffect(() => {
     if (!copied) return undefined;
@@ -363,7 +386,7 @@ function StudentMessage({ message, onCopy, onResend, canResend }) {
     event?.preventDefault();
     const value = draft.trim();
     if (!value || !canResend) return;
-    // The notebook block (if any) follows the typed text in the message: keep it.
+    // The quote and notebook blocks (if any) follow the typed text in the message: keep them.
     if (onResend(value + message.content.slice(text.length)) !== false) setDraft(null);
   }
 
@@ -389,6 +412,7 @@ function StudentMessage({ message, onCopy, onResend, canResend }) {
               if (event.key === "Enter" && !event.shiftKey) send(event);
             }}
           />
+          {quote && <p className="chat-edit__note">{t("The quoted part is sent again too.")}</p>}
           {cells.length > 0 && (
             <p className="chat-edit__note">
               {cells.length === 1 ? t("The notebook cell is sent again too.") : t("The {count} notebook cells are sent again too.", { count: cells.length })}
@@ -407,6 +431,12 @@ function StudentMessage({ message, onCopy, onResend, canResend }) {
         <ExamQuestionMessage message={message} exam={exam} />
       ) : (
         <div className={`chat-msg chat-msg--student ${pending}`}>
+          {quote && (
+            <blockquote className="chat-quote">
+              <span className="visually-hidden">{t("Asking about:")} </span>
+              {quote}
+            </blockquote>
+          )}
           <span className="chat-msg__text">{text}</span>
           {cells.length > 0 && (
             <ul className="chat-cells" aria-label={t("Notebook cells added to this question")}>
@@ -580,6 +610,8 @@ function AssistantAnswer({ message, materialType, lectureTitle, onOpenSource, on
           typing={typing}
           onClick={handleAnswerClick}
         />
+        {/* Where "Ask about this" shows for a selection in this answer (AskAboutSelection). */}
+        <span className="chat-answer__ask-slot" />
         {!typing && (
           <AnswerFooter
             chips={chips}

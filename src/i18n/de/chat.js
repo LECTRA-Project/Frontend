@@ -105,4 +105,13 @@ export default {
   "The {count} notebook cells are sent again too.": "Die {count} Notebook-Zellen werden ebenfalls erneut gesendet.",
   "The edited question is {length} characters; the limit is {limit}. Shorten it.":
     "Die bearbeitete Frage hat {length} Zeichen; erlaubt sind {limit}. Kürze sie.",
+  // "Ask about this" on selected answer text (#77).
+  "Asking about:": "Frage zu:",
+  "Remove the quoted text": "Zitierten Text entfernen",
+  "Ask about the quoted part…": "Frag etwas zum zitierten Teil…",
+  "Explain this in simpler words": "Erkläre das in einfacheren Worten",
+  "Thinking…": "Denke nach …",
+  "The quoted part is sent again too.": "Der zitierte Teil wird auch erneut gesendet.",
+  "Your question with the quoted part is {length} characters; the limit is {limit}. Select a shorter part or shorten the question.":
+    "Deine Frage mit dem zitierten Teil hat {length} Zeichen; erlaubt sind {limit}. Wähle einen kürzeren Teil oder kürze die Frage.",
 };
