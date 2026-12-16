@@ -1,15 +1,11 @@
 import { useEffect, useRef } from "react";
 
 import { useI18n } from "../../../i18n/i18n.js";
+import { stripAnsi } from "../../../services/notebook/cellResult.js";
 import { renderMarkdown, sanitizeHtml } from "../../../services/notebook/markdown.js";
 
 // Richest representation first, like Jupyter.
 const MIME_ORDER = ["image/png", "image/jpeg", "image/svg+xml", "text/html", "text/markdown", "text/latex", "text/plain"];
-
-// Tracebacks from real Jupyter kernels contain ANSI colour codes.
-// eslint-disable-next-line no-control-regex
-const ANSI_PATTERN = /\u001b\[[0-9;]*[A-Za-z]/g;
-const stripAnsi = (text) => text.replace(ANSI_PATTERN, "");
 
 function RichData({ data }) {
   const { t } = useI18n();

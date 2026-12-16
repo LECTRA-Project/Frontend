@@ -109,6 +109,25 @@ describe("notebook cells as chat context", () => {
     expect(screen.getByText("Python cell 1 is already in your message to the study assistant.")).toBeInTheDocument();
   });
 
+  it("takes the cell's error along, and sends it with the code", async () => {
+    const user = userEvent.setup();
+    const notebook = createNotebook("Week 3");
+    const error = { output_type: "error", ename: "ValueError", evalue: "bad shapes", traceback: ["Traceback:", "ValueError: bad shapes"] };
+    notebook.cells = [{ ...createCell("code"), source: CODE, outputs: [error], execution_count: 1 }];
+    saveNotebook(TEST_USER.id, notebook);
+    await openWorkspace();
+    dragCellTo("Python cell 1");
+    expect(within(cellList()).getByText("Error when run")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Message to the study assistant"), "Why?{Enter}");
+    await waitFor(() => expect(backend.sent).toHaveLength(1));
+    expect(backend.sent[0].content).toContain("Error when I ran it:\n```text\nTraceback:\nValueError: bad shapes\n```");
+    const card = within(await screen.findByRole("list", { name: "Notebook cells added to this question" })).getByRole("listitem");
+    expect(card.querySelector("code").textContent).toBe(CODE);
+    expect(within(card).getByText("Error when run")).toBeInTheDocument();
+    expect(card.querySelector(".chat-cell__result pre").textContent).toBe("Traceback:\nValueError: bad shapes");
+  });
+
   it("accepts a drop anywhere on the chat, including the conversation area", async () => {
     await openWorkspace();
     dragCellTo("Markdown cell 2", document.querySelector(".chat__scroll"));

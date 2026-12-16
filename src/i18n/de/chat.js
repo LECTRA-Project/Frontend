@@ -70,6 +70,9 @@ export default {
   "Remove {label} from your message": "{label} aus deiner Nachricht entfernen",
   "Source of {label}": "Quelltext von {label}",
   "(empty cell)": "(leere Zelle)",
+  "Error when run": "Fehler beim Ausführen",
+  "Output when run": "Ausgabe beim Ausführen",
+  "{label} updated in your message to the study assistant.": "{label} in deiner Nachricht an den Lernassistenten aktualisiert.",
   "Message to the study assistant": "Nachricht an den Lernassistenten",
   "Send message": "Nachricht senden",
 

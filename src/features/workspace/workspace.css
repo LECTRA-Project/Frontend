@@ -1039,6 +1039,32 @@ button.cf-material__open:hover {
   white-space: pre;
   tab-size: 4;
 }
+.chat-cell__result,
+.composer__cell-result {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border-default);
+  font-size: 12px;
+}
+.chat-cell__result pre,
+.composer__cell-result pre {
+  max-height: 160px;
+  margin: 2px 0 0;
+  overflow: auto;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-cell__result-label,
+.composer__cell-result-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.chat-cell__result--error pre,
+.chat-cell__result--error .chat-cell__result-label,
+.composer__cell-result--error pre,
+.composer__cell-result--error .composer__cell-result-label {
+  color: var(--danger, #b42318);
+}
 .chat-msg__files {
   margin-top: var(--space-1);
   font-size: 12px;
