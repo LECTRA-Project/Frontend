@@ -6,7 +6,10 @@ import Brand from "../../components/Brand.jsx";
 import Button from "../../components/ui/Button.jsx";
 import FormikTextField from "../../components/ui/FormikTextField.jsx";
 import PasswordRequirements from "../../components/ui/PasswordRequirements.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
+import { useI18n } from "../../i18n/i18n.js";
 import { resetPassword } from "../../api/services/auth.js";
+import LanguageSwitch from "./LanguageSwitch.jsx";
 import { resetPasswordSchema } from "./validationSchemas.js";
 import "./auth.css";
 
@@ -16,6 +19,8 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const urlToken = searchParams.get("token")?.trim() ?? "";
   const [token] = useState(() => urlToken || location.state?.resetToken || "");
+  const { t } = useI18n();
+  useDocumentTitle(t("Reset password"));
 
   useLayoutEffect(() => {
     if (urlToken) {
@@ -28,6 +33,7 @@ export default function ResetPasswordPage() {
 
   return (
     <main className="auth-page">
+      <LanguageSwitch />
       <Brand />
 
       <Formik
@@ -37,7 +43,7 @@ export default function ResetPasswordPage() {
           setStatus({ formError: "" });
           if (!token) {
             setStatus({
-              formError: "This password reset link is invalid or missing its token. Request a new link to continue.",
+              formError: t("This password reset link is invalid or missing its token. Request a new link to continue."),
             });
             return;
           }
@@ -54,13 +60,13 @@ export default function ResetPasswordPage() {
         {({ isSubmitting, status }) => (
       <Form className="auth-card" noValidate>
         <div className="auth-card__intro">
-          <h1 className="auth-card__title">Reset your password</h1>
-          <p className="auth-card__subtitle">Choose a new password for your LECTRA account.</p>
+          <h1 className="auth-card__title">{t("Reset your password")}</h1>
+          <p className="auth-card__subtitle">{t("Choose a new password for your LECTRA account.")}</p>
         </div>
 
         {!token && (
           <p className="auth-card__alert auth-card__alert--info" role="status">
-            This link is missing its reset token. <Link to="/forget-password">Request a new link</Link>.
+            {t("This link is missing its reset token.")} <Link to="/forget-password">{t("Request a new link")}</Link>.
           </p>
         )}
         {status?.formError && (
@@ -70,19 +76,19 @@ export default function ResetPasswordPage() {
         )}
 
         <FormikTextField
-          label="New password"
+          label={t("New password")}
           name="newPassword"
           type="password"
-          placeholder="Enter new password"
+          placeholder={t("Enter new password")}
           autoComplete="new-password"
           required
         />
         <PasswordRequirements name="newPassword" />
         <FormikTextField
-          label="Confirm password"
+          label={t("Confirm password")}
           name="confirmPassword"
           type="password"
-          placeholder="Confirm new password"
+          placeholder={t("Confirm new password")}
           autoComplete="new-password"
           required
         />
@@ -94,11 +100,11 @@ export default function ResetPasswordPage() {
           className="auth-card__submit"
           disabled={isSubmitting || !token}
         >
-          {isSubmitting ? "Resetting password…" : "Reset password"}
+          {isSubmitting ? t("Resetting password…") : t("Reset password")}
         </Button>
 
         <p className="auth-card__switch">
-          Remember your password? <Link to="/">Sign in</Link>
+          {t("Remember your password?")} <Link to="/">{t("Sign in")}</Link>
         </p>
       </Form>
         )}

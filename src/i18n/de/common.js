@@ -23,6 +23,44 @@ export default {
   "Account settings": "Kontoeinstellungen",
   "Sign out": "Abmelden",
 
+  // Signed-out pages (sign in, create account, forgot and reset password)
+  Language: "Sprache",
+  "Sign in": "Anmelden",
+  "Continue to your study workspace.": "Weiter zu deinem Lernbereich.",
+  "Your password has been reset. Please sign in with your new password.":
+    "Dein Passwort wurde zurückgesetzt. Bitte melde dich mit deinem neuen Passwort an.",
+  "Account created, please sign in.": "Konto erstellt, bitte melde dich an.",
+  "Your password has been changed. Please sign in again.": "Dein Passwort wurde geändert. Bitte melde dich erneut an.",
+  "Enter your password": "Gib dein Passwort ein",
+  "Forgot password?": "Passwort vergessen?",
+  "Signing in…": "Anmeldung läuft …",
+  "New to LECTRA?": "Neu bei LECTRA?",
+  "Create an account": "Konto erstellen",
+  "Create account": "Konto erstellen",
+  "Set up your LECTRA study workspace.": "Richte deinen LECTRA-Lernbereich ein.",
+  "Your full name": "Dein vollständiger Name",
+  "Create a password": "Passwort festlegen",
+  "Confirm password": "Passwort bestätigen",
+  "Repeat your password": "Passwort wiederholen",
+  "Creating account…": "Konto wird erstellt …",
+  "Already have an account?": "Du hast schon ein Konto?",
+  "Forgot password": "Passwort vergessen",
+  "Forgot your password?": "Passwort vergessen?",
+  "Enter your email and we’ll send you a password reset link.":
+    "Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link zum Zurücksetzen deines Passworts.",
+  "Check your inbox and open the link in the email to choose a new password.":
+    "Sieh in deinem Posteingang nach und öffne den Link in der E-Mail, um ein neues Passwort zu wählen.",
+  "Send reset link": "Link zum Zurücksetzen senden",
+  "Remember your password?": "Du kennst dein Passwort noch?",
+  "Reset password": "Passwort zurücksetzen",
+  "Reset your password": "Setze dein Passwort zurück",
+  "Choose a new password for your LECTRA account.": "Wähle ein neues Passwort für dein LECTRA-Konto.",
+  "This link is missing its reset token.": "Diesem Link fehlt der Code zum Zurücksetzen.",
+  "Request a new link": "Neuen Link anfordern",
+  "This password reset link is invalid or missing its token. Request a new link to continue.":
+    "Dieser Link zum Zurücksetzen ist ungültig oder ihm fehlt der Code. Fordere einen neuen Link an, um fortzufahren.",
+  "Resetting password…": "Passwort wird zurückgesetzt …",
+
   // API fallback messages
   "The request timed out.": "Die Anfrage hat zu lange gedauert.",
   "Can't reach the server. Check your connection.": "Der Server ist nicht erreichbar. Prüfe deine Verbindung.",

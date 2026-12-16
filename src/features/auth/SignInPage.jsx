@@ -6,7 +6,10 @@ import Brand from "../../components/Brand.jsx";
 import Button from "../../components/ui/Button.jsx";
 import FormikTextField from "../../components/ui/FormikTextField.jsx";
 import TransientStatus from "../../components/ui/TransientStatus.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
+import { useI18n } from "../../i18n/i18n.js";
 import { useAuth } from "./authContext.js";
+import LanguageSwitch from "./LanguageSwitch.jsx";
 import { signInSchema } from "./validationSchemas.js";
 import "./auth.css";
 
@@ -21,9 +24,12 @@ export default function SignInPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [formError, setFormError] = useState("");
+  const { t } = useI18n();
+  useDocumentTitle(t("Sign in"));
 
   return (
     <main className="auth-page">
+      <LanguageSwitch />
       <Brand />
 
       <Formik
@@ -44,8 +50,8 @@ export default function SignInPage() {
         {({ isSubmitting }) => (
       <Form className="auth-card" noValidate>
         <div className="auth-card__intro">
-          <h1 className="auth-card__title">Sign in</h1>
-          <p className="auth-card__subtitle">Continue to your study workspace.</p>
+          <h1 className="auth-card__title">{t("Sign in")}</h1>
+          <p className="auth-card__subtitle">{t("Continue to your study workspace.")}</p>
         </div>
 
         {formError ? (
@@ -55,31 +61,31 @@ export default function SignInPage() {
         ) : location.state?.passwordReset ? (
           <TransientStatus onDismiss={() => navigate(location.pathname, { replace: true, state: null })}>
             <p className="auth-card__alert auth-card__alert--info" role="status">
-              Your password has been reset. Please sign in with your new password.
+              {t("Your password has been reset. Please sign in with your new password.")}
             </p>
           </TransientStatus>
         ) : location.state?.accountCreated ? (
           <TransientStatus onDismiss={() => navigate(location.pathname, { replace: true, state: null })}>
             <p className="auth-card__alert auth-card__alert--info" role="status">
-              Account created, please sign in.
+              {t("Account created, please sign in.")}
             </p>
           </TransientStatus>
         ) : signOutReason === "password-changed" ? (
           <TransientStatus>
             <p className="auth-card__alert auth-card__alert--info" role="status">
-              Your password has been changed. Please sign in again.
+              {t("Your password has been changed. Please sign in again.")}
             </p>
           </TransientStatus>
         ) : (
           signOutReason === "expired" && (
             <p className="auth-card__alert auth-card__alert--info" role="status">
-              Your session has expired. Please sign in again.
+              {t("Your session has expired. Please sign in again.")}
             </p>
           )
         )}
 
         <FormikTextField
-          label="Email"
+          label={t("Email")}
           name="email"
           type="email"
           placeholder="name@university.edu"
@@ -87,23 +93,23 @@ export default function SignInPage() {
           required
         />
         <FormikTextField
-          label="Password"
+          label={t("Password")}
           name="password"
           type="password"
-          placeholder="Enter your password"
+          placeholder={t("Enter your password")}
           autoComplete="current-password"
           required
         />
         <p className="auth-card__forgot-password">
-          <Link to="/forget-password">Forgot password?</Link>
+          <Link to="/forget-password">{t("Forgot password?")}</Link>
         </p>
 
         <Button type="submit" variant="primary" fullWidth className="auth-card__submit" disabled={isSubmitting}>
-          {isSubmitting ? "Signing in…" : "Sign in"}
+          {isSubmitting ? t("Signing in…") : t("Sign in")}
         </Button>
 
         <p className="auth-card__switch">
-          New to LECTRA? <Link to="/create-account">Create an account</Link>
+          {t("New to LECTRA?")} <Link to="/create-account">{t("Create an account")}</Link>
         </p>
       </Form>
         )}
