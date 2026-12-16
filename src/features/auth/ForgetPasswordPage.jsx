@@ -28,7 +28,7 @@ export default function ForgetPasswordPage() {
           }
         }}
       >
-        {({ isSubmitting, status }) => (
+        {({ isSubmitting, status, setStatus }) => (
       <Form className="auth-card" noValidate>
         <div className="auth-card__intro">
           <h1 className="auth-card__title">Forgot your password?</h1>
