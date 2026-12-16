@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 import PageShell from "../../components/PageShell.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
 import { LANGUAGES, useI18n } from "../../i18n/i18n.js";
 import { useTheme } from "../../theme/theme.js";
 import ApiKeysSection from "./ApiKeysSection.jsx";
@@ -25,6 +26,7 @@ const THEME_OPTIONS = [
 */
 export default function AccountSettingsPage() {
   const { t, language, setLanguage } = useI18n();
+  useDocumentTitle(t("Account settings"));
   const { theme, setTheme } = useTheme();
   const location = useLocation();
 
