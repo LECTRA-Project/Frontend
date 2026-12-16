@@ -8,7 +8,11 @@ import { notebookToIpynb, parseIpynb } from "./ipynb.js";
   the LECTRA server, so it is not available on other devices and is lost if the
   browser's site data is cleared. Downloading the .ipynb is the way to keep a copy.
 
-  Stored value: { savedAt: ISO string, title, notebook: nbformat 4 JSON }
+  Stored value: { savedAt: ISO string, title, notebook: nbformat 4 JSON, ranSources? }
+  ranSources: { cellId: code } for code cells changed since their last run — the code their
+  outputs came from (cell.ranSource, see cellResult.js). Kept apart from the notebook, so it
+  never ends up in a downloaded .ipynb, and so old outputs aren't taken for the new code's
+  after a reload.
 */
 const KEY_PREFIX = "lectra:notebook:v1:";
 
@@ -23,13 +27,19 @@ export function loadNotebook(userKey) {
 
   const saved = JSON.parse(raw);
   const notebook = parseIpynb(JSON.stringify(saved.notebook), { title: saved.title });
+  const ranSources = saved.ranSources && typeof saved.ranSources === "object" ? saved.ranSources : {};
+  for (const cell of notebook.cells) {
+    if (typeof ranSources[cell.id] === "string") cell.ranSource = ranSources[cell.id];
+  }
   return { notebook, savedAt: saved.savedAt ?? null };
 }
 
 /* Saves the notebook and returns the save time. Throws an Error with a readable message on failure. */
 export function saveNotebook(userKey, notebook) {
   const savedAt = new Date().toISOString();
-  const value = JSON.stringify({ savedAt, title: notebook.title, notebook: notebookToIpynb(notebook) });
+  const changed = notebook.cells.filter((cell) => typeof cell.ranSource === "string" && cell.ranSource !== cell.source);
+  const ranSources = changed.length ? Object.fromEntries(changed.map((cell) => [cell.id, cell.ranSource])) : undefined;
+  const value = JSON.stringify({ savedAt, title: notebook.title, notebook: notebookToIpynb(notebook), ranSources });
   try {
     localStorage.setItem(storageKey(userKey), value);
   } catch (error) {

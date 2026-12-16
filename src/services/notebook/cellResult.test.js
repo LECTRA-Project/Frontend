@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { initialNotebookState, notebookReducer } from "../../features/notebook/notebookReducer.js";
 import { cellResult, MAX_RESULT_CHARS, shortenResult } from "./cellResult.js";
-import { createCell, createNotebook } from "./ipynb.js";
+import { createCell, createNotebook, serializeNotebook } from "./ipynb.js";
+import { loadNotebook, saveNotebook } from "./notebookStorage.js";
 
 const error = {
   output_type: "error",
@@ -69,6 +70,43 @@ describe("cellResult", () => {
     const state = initialNotebookState({ ...createNotebook("Week 3"), cells: [cell] });
     expect(cellResult(state.notebook.cells[0]).kind).toBe("error");
     const edited = notebookReducer(state, { type: "edit", id: cell.id, source: "x = 2" });
+    expect(cellResult(edited.notebook.cells[0])).toBeNull();
+  });
+});
+
+describe("cellResult after the notebook is saved and loaded again", () => {
+  const ranThenChanged = () => {
+    const cell = createCell("code", "x = 1");
+    let state = initialNotebookState({ ...createNotebook("Week 3"), cells: [cell] });
+    const act = (action) => (state = notebookReducer(state, { id: cell.id, ...action }));
+    act({ type: "start" });
+    act({ type: "output", output: error });
+    act({ type: "finish", executionCount: 1 });
+    act({ type: "edit", source: "x = 2  # fixed" });
+    return state.notebook;
+  };
+
+  it("is still nothing for code changed after its run (the old error isn't sent with the new code)", () => {
+    saveNotebook("result-user", ranThenChanged());
+    const [cell] = loadNotebook("result-user").notebook.cells;
+    expect(cell.source).toBe("x = 2  # fixed");
+    expect(cell.outputs).toHaveLength(1);
+    expect(cellResult(cell)).toBeNull();
+    // Changed back to the code that ran: the error belongs to it again.
+    const back = notebookReducer(initialNotebookState({ ...createNotebook("W"), cells: [cell] }), { type: "edit", id: cell.id, source: "x = 1" });
+    expect(cellResult(back.notebook.cells[0]).kind).toBe("error");
+    localStorage.clear();
+  });
+
+  it("keeps the code it ran out of a downloaded .ipynb", () => {
+    expect(serializeNotebook(ranThenChanged())).not.toContain("ranSource");
+  });
+
+  it("is nothing for a loaded cell that ran without an output once its code is changed", () => {
+    const cell = code({ execution_count: 4 });
+    const state = initialNotebookState({ ...createNotebook("Week 3"), cells: [cell] });
+    expect(cellResult(state.notebook.cells[0])).toEqual({ kind: "output", text: "(no error, no output)" });
+    const edited = notebookReducer(state, { type: "edit", id: cell.id, source: "raise ValueError()" });
     expect(cellResult(edited.notebook.cells[0])).toBeNull();
   });
 });

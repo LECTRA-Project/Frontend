@@ -658,8 +658,9 @@ export default function WorkspaceLayout() {
     (item) => {
       const label = cellContextLabel(item);
       const added = cellContext.find((existing) => isSameCellContext(existing, item));
-      if (added && !isSameResult(added, item)) {
+      if (added && item.result && !isSameResult(added, item)) {
         // Run again since it was added: the new error or output replaces the old one.
+        // (Without a result now, e.g. still running, the one already added stays.)
         setCellContext((list) => list.map((existing) => (existing.id === added.id ? item : existing)));
         announce(t("{label} updated in your message to the study assistant.", { label }));
         return;
