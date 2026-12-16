@@ -8,6 +8,7 @@ import Menu from "../../../components/ui/Menu.jsx";
 import { listProjects, PROJECTS_PAGE_SIZE } from "../../../api/services/projects.js";
 import { dateLocale, useI18n } from "../../../i18n/i18n.js";
 import { DeleteProjectDialog, ProjectNameDialog } from "../components/ProjectDialogs.jsx";
+import useDocumentTitle from "../../../components/useDocumentTitle.js";
 import { relativeActivity } from "../projectText.js";
 import "../projects.css";
 
@@ -29,6 +30,7 @@ const SORTS = ["active", "name"];
 export default function ProjectsPage() {
   const { projectsView } = useOutletContext();
   const { t } = useI18n();
+  useDocumentTitle(t("Projects"));
   const { version = 0, onOpenProject, onNewProject, onRename, onDelete } = projectsView;
   const [projects, setProjects] = useState(null); // every project loaded so far (null: loading)
   const [loadingMore, setLoadingMore] = useState(false); // later pages still loading
