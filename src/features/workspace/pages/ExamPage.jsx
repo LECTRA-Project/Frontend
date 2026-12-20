@@ -11,6 +11,7 @@ import ExamSetup from "../../exam/components/ExamSetup.jsx";
 import ExamGenerating from "../../exam/components/ExamGenerating.jsx";
 import ExamQuestions from "../../exam/components/ExamQuestions.jsx";
 import ExamResults from "../../exam/components/ExamResults.jsx";
+import useDocumentTitle from "../../../components/useDocumentTitle.js";
 import { useExam } from "../../exam/useExam.js";
 import { useUnfinishedExams } from "../../exam/useUnfinishedExams.js";
 import "../../exam/exam.css";
@@ -72,6 +73,7 @@ function toExamMaterial(lecture) {
 
 export default function ExamPage() {
   const { t } = useI18n();
+  useDocumentTitle(t("Exam"));
   const { examView } = useOutletContext();
   const { userKey, chatLectures, library, loading: materialsLoading, sourceType, onOpenSource, onAskAbout, onGraded, project = null } =
     examView;
