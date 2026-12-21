@@ -57,7 +57,7 @@ export default function ForgetPasswordPage() {
           label="Email"
           name="email"
           type="email"
-          placeholder="name@university.edu"
+          placeholder="you@example.com"
           autoComplete="email"
           required
         />
@@ -67,7 +67,7 @@ export default function ForgetPasswordPage() {
         </Button>
 
         <p className="auth-card__switch">
-          Remember your password? <Link to="/">Sign in</Link>
+          Remember your password? <Link to="/login">Sign in</Link>
         </p>
       </Form>
         )}
