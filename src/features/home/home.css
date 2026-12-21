@@ -35,6 +35,9 @@
 .home__actions .btn {
   text-decoration: none;
 }
+.home__actions .btn--secondary {
+  color: var(--text-primary);
+}
 .home__note,
 .home__footer {
   font-size: var(--text-sm);
