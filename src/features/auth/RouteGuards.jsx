@@ -11,7 +11,7 @@ import "./auth.css";
                expired). After a deliberate sign-out (signing out, changing the password)
                that page is not remembered, so signing in again opens a new chat.
   RequireTeacher  pages for teachers only, inside RequireAuth; a student goes to the workspace.
-  GuestOnly    sign-in / create-account; signed-in users go on to a new chat in the
+  GuestOnly    start page / sign-in / create-account; signed-in users go on to a new chat in the
                workspace (or the page they were sent away from).
 */
 export function RequireAuth() {
@@ -21,7 +21,7 @@ export function RequireAuth() {
   if (status === "loading") return <SessionLoading />;
   if (status !== "authenticated") {
     const remember = !signOutReason || signOutReason === "expired";
-    return <Navigate to="/" replace state={remember ? { from: location } : null} />;
+    return <Navigate to="/login" replace state={remember ? { from: location } : null} />;
   }
   return <Outlet />;
 }
