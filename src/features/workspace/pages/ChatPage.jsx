@@ -5,6 +5,7 @@ import Icon from "../../../components/ui/Icon.jsx";
 import Modal from "../../../components/ui/Modal.jsx";
 import ChatComposer from "../components/ChatComposer.jsx";
 import AskAboutSelection from "../components/AskAboutSelection.jsx";
+import useDocumentTitle from "../../../components/useDocumentTitle.js";
 import { parseQuote } from "../../../services/chat/quoteContext.js";
 import { renderAnswerMarkdown, renderMarkdown } from "../../../services/notebook/markdown.js";
 import { hasDiagrams, renderDiagrams } from "../../../services/notebook/diagrams.js";
@@ -113,6 +114,7 @@ export function ChatView({
   const slow = useSlow(busy, 15000);
   const dropOver = nativeDragOver || cellDragOver;
   const title = displayChatTitle(session?.title) ?? t("New chat");
+  useDocumentTitle(title);
   const count = materials.length;
   const empty = !loading && messages.length === 0;
   // Only the latest answer offers its suggestion, and only while a question can be sent.

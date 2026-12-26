@@ -5,29 +5,35 @@ import { I18nContext, isLanguage, setCurrentLanguage, translate } from "./i18n.j
 
 /*
   Provides the interface language. It is a per-user preference kept in this browser
-  (like the notebook: localStorage keyed by the user's id), restored on the next visit,
-  and English while nobody is signed in.
+  (like the notebook: localStorage keyed by the user's id), restored on the next visit.
+  The last language chosen in this browser (by anyone, signed in or not) is also kept
+  apart: the signed-out pages use it, and so does a user who hasn't chosen one yet. A
+  user's own saved language always wins. Without either it is English.
 */
 const KEY_PREFIX = "lectra:language:v1:";
+const LAST_KEY = `${KEY_PREFIX}last`;
 
 function storageKey(userKey) {
   return `${KEY_PREFIX}${userKey}`;
 }
 
-function readLanguage(userKey) {
-  if (!userKey) return "en";
+function readStored(key) {
   try {
-    const saved = localStorage.getItem(storageKey(userKey));
-    return isLanguage(saved) ? saved : "en";
+    const saved = localStorage.getItem(key);
+    return isLanguage(saved) ? saved : null;
   } catch {
-    return "en";
+    return null; // storage blocked (e.g. private mode)
   }
 }
 
+function readLanguage(userKey) {
+  return (userKey && readStored(storageKey(userKey))) || readStored(LAST_KEY) || "en";
+}
+
 function writeLanguage(userKey, language) {
-  if (!userKey) return;
   try {
-    localStorage.setItem(storageKey(userKey), language);
+    if (userKey) localStorage.setItem(storageKey(userKey), language);
+    localStorage.setItem(LAST_KEY, language);
   } catch {
     // Storage blocked or full: the choice still applies until the page is reloaded.
   }
@@ -56,11 +62,11 @@ export default function I18nProvider({ children }) {
     [userKey]
   );
 
-  // Changed in another tab: follow it.
+  // Changed in another tab: follow it (signed out: the last chosen language).
   useEffect(() => {
-    if (!userKey) return undefined;
+    const key = userKey ? storageKey(userKey) : LAST_KEY;
     const onStorage = (event) => {
-      if (event.key === storageKey(userKey)) setChoice({ userKey, language: readLanguage(userKey) });
+      if (event.key === key) setChoice({ userKey, language: readLanguage(userKey) });
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

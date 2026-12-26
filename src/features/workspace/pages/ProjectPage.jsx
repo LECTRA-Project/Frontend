@@ -7,6 +7,7 @@ import IconButton from "../../../components/ui/IconButton.jsx";
 import Menu from "../../../components/ui/Menu.jsx";
 import ChatComposer from "../components/ChatComposer.jsx";
 import { DeleteProjectDialog, ProjectNameDialog } from "../components/ProjectDialogs.jsx";
+import useDocumentTitle from "../../../components/useDocumentTitle.js";
 import { addProjectLecture, getProject, listProjectChats, removeProjectLecture } from "../../../api/services/projects.js";
 import { groupOf } from "../../../services/materials/materialTypes.js";
 import { STATUS_LABEL, toMaterial } from "../../lectures/materialTypes.js";
@@ -67,6 +68,7 @@ export function ProjectView({
 }) {
   const { t } = useI18n();
   const [project, setProject] = useState(null);
+  useDocumentTitle(project?.name || t("Project"));
   const [loadError, setLoadError] = useState(null);
   const [chats, setChats] = useState([]);
   const [chatsPage, setChatsPage] = useState({ page: 0, totalPages: 0, total: 0, loading: true });

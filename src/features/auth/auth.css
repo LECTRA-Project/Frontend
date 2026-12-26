@@ -1,6 +1,7 @@
 /* Sign-in and Create-account screens */
 
 .auth-page {
+  position: relative;
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -8,6 +9,15 @@
   justify-content: center;
   gap: var(--space-5);
   padding: var(--space-8) var(--space-4);
+}
+
+/* EN / DE (LanguageSwitch.jsx), top right of the page */
+.auth-language {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  gap: var(--space-1);
 }
 
 .auth-card {

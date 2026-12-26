@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import PageShell from "../../components/PageShell.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
 import OverviewCards from "./OverviewCards.jsx";
 import ExamPerformance, { ExamConceptsAndHistory } from "./ExamPerformance.jsx";
 import useExamPerformance from "./useExamPerformance.js";
@@ -30,6 +31,7 @@ import "./statisticsLayout.css";
 */
 export default function StatisticsPage() {
   const { t } = useI18n();
+  useDocumentTitle(t("Statistics"));
   const [params, setParams] = useSearchParams();
   const projectId = params.get("project") || null;
 

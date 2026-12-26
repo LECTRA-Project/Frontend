@@ -9,6 +9,7 @@ import FormikTextField from "../../components/ui/FormikTextField.jsx";
 import PasswordRequirements from "../../components/ui/PasswordRequirements.jsx";
 import TransientStatus from "../../components/ui/TransientStatus.jsx";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
 import { useI18n } from "../../i18n/i18n.js";
 import { getInitials, useAuth } from "../auth/authContext.js";
 import { profileSchema } from "../auth/validationSchemas.js";
@@ -18,6 +19,7 @@ export default function MyProfilePage() {
   const navigate = useNavigate();
   const { user, updateUser, logout } = useAuth();
   const { t } = useI18n();
+  useDocumentTitle(t("My profile"));
   const [saved, setSaved] = useState("");
   const [confirmingCancel, setConfirmingCancel] = useState(false);
 
