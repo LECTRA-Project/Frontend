@@ -47,7 +47,7 @@ export default function CreateAccountPage() {
             await login(credentials);
           } catch {
             // The account exists; only the automatic sign-in failed. Say so on the sign-in page.
-            navigate("/", { state: { accountCreated: true } });
+            navigate("/login", { state: { accountCreated: true } });
           }
         }}
       >
@@ -75,7 +75,7 @@ export default function CreateAccountPage() {
           label="Email"
           name="email"
           type="email"
-          placeholder="name@university.edu"
+          placeholder="you@example.com"
           autoComplete="email"
           required
         />
@@ -102,7 +102,7 @@ export default function CreateAccountPage() {
         </Button>
 
         <p className="auth-card__switch">
-          Already have an account? <Link to="/">Sign in</Link>
+          Already have an account? <Link to="/login">Sign in</Link>
         </p>
       </Form>
         )}

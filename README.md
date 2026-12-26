@@ -38,6 +38,7 @@ src/
 ├── features/
 │   ├── auth/            Sign-in, registration, reset-password, auth state and schemas
 │   ├── exam/            Exam setup, generating progress, questions, review, submitting, results and asking about an answer
+│   ├── home/            Public start page
 │   ├── files/           Upload dialog and the PDF / notes viewers
 │   ├── notebook/        Notebook cells, editor, outputs, toolbar, notebook state and kernel hooks
 │   ├── profile/         Profile and account settings

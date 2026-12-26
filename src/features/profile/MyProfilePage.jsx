@@ -66,7 +66,7 @@ export default function MyProfilePage() {
           newPassword: values.newPassword,
         });
         logout("password-changed");
-        navigate("/", { replace: true });
+        navigate("/login", { replace: true });
         return;
       }
 

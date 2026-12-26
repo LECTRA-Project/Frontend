@@ -82,7 +82,7 @@ export default function SignInPage() {
           label="Email"
           name="email"
           type="email"
-          placeholder="name@university.edu"
+          placeholder="you@example.com"
           autoComplete="email"
           required
         />
