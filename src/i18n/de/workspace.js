@@ -105,4 +105,14 @@ export default {
 
   // Upload
   "Upload materials": "Materialien hochladen",
+
+  // Continue where you left off (components/ContinueSection.jsx)
+  "Continue where you left off": "Weitermachen, wo du aufgehört hast",
+  "Last chat": "Letzter Chat",
+  "Active {when}": "Aktiv {when}",
+  "Unfinished exam": "Unvollständige Prüfung",
+  "Being prepared": "Wird vorbereitet",
+  "Ready to continue": "Bereit zum Weitermachen",
+  "Last opened lecture": "Zuletzt geöffnete Vorlesung",
+  Lecture: "Vorlesung",
 };

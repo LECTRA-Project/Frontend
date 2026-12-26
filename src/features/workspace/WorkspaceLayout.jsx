@@ -30,6 +30,7 @@ import { useProjects } from "./useProjects.js";
 import { cellContextLabel, displayChatTitle, isSameCellContext, isSameResult, withNotebookContext } from "../../services/notebook/cellContext.js";
 import { withQuote } from "../../services/chat/quoteContext.js";
 import { useLectureChat } from "./useLectureChat.js";
+import { readLastMaterial, rememberLastMaterial } from "./lastMaterial.js";
 import { useChatModel } from "./useChatModel.js";
 import { examChatTitle, examQuestionMessage } from "../exam/askAboutAnswer.js";
 import {
@@ -337,6 +338,8 @@ export default function WorkspaceLayout() {
   /* ---------- Viewer ---------- */
   function openViewer(lectureId, focus = null, cited = false, citedIn = "the answer") {
     setViewer((previous) => ({ lectureId, focus, cited, citedIn, seq: (previous?.seq ?? 0) + 1 }));
+    // For "Continue where you left off" on the next new chat (ContinueSection.jsx).
+    rememberLastMaterial(userKey, { lectureId, chatId: currentChatId, title: findLecture(lectureId)?.title });
     // Make room: the full menu does not fit beside the chat and the viewer on small screens.
     if (phone || !sidebarFits(rowWidth, true)) setSidebarOpen(false);
     // Another place in the same lecture doesn't add a history entry.
@@ -966,8 +969,24 @@ export default function WorkspaceLayout() {
   }, [sidebarOpen, sidebarMode]);
 
   /* ---------- Outlet context ---------- */
+  // "Continue where you left off" on a new chat: only things that still exist.
+  const lastMaterial = readLastMaterial(userKey);
+  const continueSection = chat.sessionsLoading
+    ? null
+    : {
+        lastChat: chat.sessions[0] ?? null,
+        lastMaterial:
+          lastMaterial && findLecture(lastMaterial.lectureId) && chat.sessions.some((item) => item.id === lastMaterial.chatId)
+            ? lastMaterial
+            : null,
+        onOpenChat: openChat,
+        onOpenLecture: (chatId, lectureId) => navigate(hrefFor("/workspace", { chatId, lectureId })),
+        onOpenExam: (id) => navigate(`/workspace/exam?exam=${encodeURIComponent(id)}`),
+      };
+
   const chatView = {
     available: chatAvailable,
+    continueSection,
     session,
     messages: chat.messages,
     loading: chat.messagesLoading,
