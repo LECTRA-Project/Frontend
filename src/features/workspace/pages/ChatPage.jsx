@@ -7,6 +7,7 @@ import ChatComposer from "../components/ChatComposer.jsx";
 import AskAboutSelection from "../components/AskAboutSelection.jsx";
 import useDocumentTitle from "../../../components/useDocumentTitle.js";
 import { parseQuote } from "../../../services/chat/quoteContext.js";
+import { acceptsSuggestion, sameText } from "../../../services/chat/acceptsSuggestion.js";
 import { renderAnswerMarkdown, renderMarkdown } from "../../../services/notebook/markdown.js";
 import { hasDiagrams, renderDiagrams } from "../../../services/notebook/diagrams.js";
 import { LABELS as EXAM_LABELS, parseExamQuestionMessage } from "../../exam/askAboutAnswer.js";
@@ -278,10 +279,11 @@ export function ChatView({
                 </button>
               </li>
             )}
-            {messages.map((message) => (
+            {messages.map((message, index) => (
               <ChatMessage
                 key={message.id}
                 message={message}
+                reply={messages[index + 1]}
                 materialType={materialType}
                 lectureTitle={lectureTitle}
                 onOpenSource={onOpenSource}
@@ -498,6 +500,7 @@ function ChatMessage({
   onRetry,
   onOpenInNotebook,
   canResend,
+  reply = null,
 }) {
   const { t } = useI18n();
   if (message.role === "system") {
@@ -552,6 +555,7 @@ function ChatMessage({
       onGrow={onGrow}
       onSuggest={onSuggest}
       onOpenInNotebook={onOpenInNotebook}
+      reply={reply}
     />
   );
 }
@@ -563,7 +567,7 @@ function ChatMessage({
   An answer that asks which next step the student wants (asks_choice) has no sources but is
   not general knowledge, so it has no "Not from your materials" label.
 */
-function AssistantAnswer({ message, materialType, lectureTitle, onOpenSource, onCopy, onGrow, onSuggest, onOpenInNotebook }) {
+function AssistantAnswer({ message, materialType, lectureTitle, onOpenSource, onCopy, onGrow, onSuggest, onOpenInNotebook, reply = null }) {
   const { t } = useI18n();
   const { text, typing } = useTypewriter(message.id, message.content, message.fresh);
   const chips = sourceChips(message.sources, materialType, lectureTitle);
@@ -618,9 +622,10 @@ function AssistantAnswer({ message, materialType, lectureTitle, onOpenSource, on
           <AnswerFooter
             chips={chips}
             content={message.content}
-            suggestion={onSuggest ? message.suggestion : null}
-            review={onSuggest ? message.review_suggestion : null}
+            suggestion={message.suggestion}
+            review={message.review_suggestion}
             onSuggest={onSuggest}
+            reply={reply?.role === "user" ? replyText(reply.content) : null}
             onOpenSource={onOpenSource}
             onCopy={onCopy}
           />
@@ -630,16 +635,29 @@ function AssistantAnswer({ message, materialType, lectureTitle, onOpenSource, on
   );
 }
 
+/* The typed text of the student's reply, without a quote or notebook cells added to it. */
+function replyText(content) {
+  return parseQuote(parseNotebookContext(content ?? "").text).text;
+}
+
 /*
   The answer's sources, Copy button and suggestion (shown once the answer is complete).
   One suggestion: its text and "Yes, please", which sends "Yes, please". With weak topics the
   backend offers two next steps instead (`review` and `suggestion`, issue #169), written as
   the messages to send: each is a button that sends its own text, like suggestion chips.
+
+  Only the latest answer has the buttons (`onSuggest`). On an earlier answer the suggestion
+  stays as text, so the chat still shows what a "Yes, please" below it agreed to: it is
+  marked "Accepted" when the student's next message accepted it (acceptsSuggestion, the
+  backend's rule), and of two options the one the student sent is ticked.
 */
-function AnswerFooter({ chips, content, suggestion = null, review = null, onSuggest = null, onOpenSource, onCopy }) {
+function AnswerFooter({ chips, content, suggestion = null, review = null, onSuggest = null, reply = null, onOpenSource, onCopy }) {
   const { t } = useI18n();
   const options = review && suggestion ? [review, suggestion] : null;
   const single = options ? null : suggestion || review;
+  const past = !onSuggest;
+  const accepted = past && single && reply !== null && acceptsSuggestion(reply);
+  const chosen = past && options && reply !== null ? options.find((option) => sameText(option, reply)) ?? null : null;
   return (
     <>
       {chips.length > 0 && (
@@ -663,33 +681,57 @@ function AnswerFooter({ chips, content, suggestion = null, review = null, onSugg
         <CopyAnswerButton text={answerText(content, chips)} onCopy={onCopy} />
       </div>
       {options && (
-        <div className="chat-suggestion chat-suggestion--choice" role="group" aria-label={t("Choose your next step")}>
+        <div
+          className={`chat-suggestion chat-suggestion--choice ${past ? "chat-suggestion--past" : ""}`}
+          role="group"
+          aria-label={t("Choose your next step")}
+        >
           <span className="chat-suggestion__label">
             <Icon name="arrowRight" size={14} />
             {t("Next step")}
           </span>
-          {options.map((option, index) => (
-            <button key={option} type="button" className="chat-suggestion__option" onClick={() => onSuggest(option)}>
-              <Icon name={index === 0 ? "refresh" : "arrowRight"} size={14} />
-              <span>{option}</span>
-            </button>
-          ))}
+          {options.map((option, index) =>
+            past ? (
+              <span
+                key={option}
+                className={`chat-suggestion__option chat-suggestion__option--past ${option === chosen ? "chat-suggestion__option--chosen" : ""}`}
+              >
+                <Icon name={option === chosen ? "check" : index === 0 ? "refresh" : "arrowRight"} size={14} />
+                <span>{option}</span>
+                {option === chosen && <span className="visually-hidden"> ({t("chosen")})</span>}
+              </span>
+            ) : (
+              <button key={option} type="button" className="chat-suggestion__option" onClick={() => onSuggest(option)}>
+                <Icon name={index === 0 ? "refresh" : "arrowRight"} size={14} />
+                <span>{option}</span>
+              </button>
+            ),
+          )}
         </div>
       )}
       {single && (
-        <div className="chat-suggestion">
+        <div className={`chat-suggestion ${past ? "chat-suggestion--past" : ""}`}>
           <span className="chat-suggestion__label">
             <Icon name="arrowRight" size={14} />
             {t("Next step")}
           </span>
           <p className="chat-suggestion__text">{single}</p>
-          <button
-            type="button"
-            className="btn btn--secondary btn--sm chat-suggestion__accept"
-            onClick={() => onSuggest(t("Yes, please"))}
-          >
-            {t("Yes, please")}
-          </button>
+          {!past ? (
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm chat-suggestion__accept"
+              onClick={() => onSuggest(t("Yes, please"))}
+            >
+              {t("Yes, please")}
+            </button>
+          ) : (
+            accepted && (
+              <span className="chat-suggestion__accepted">
+                <Icon name="check" size={14} />
+                {t("Accepted")}
+              </span>
+            )
+          )}
         </div>
       )}
     </>

@@ -8,7 +8,8 @@ import { daysAgo, installChatBackend, lectureFixture, SUGGESTION } from "../../t
 /*
   The assistant's suggestion of the next step under the latest answer ("Yes, please" asks for it).
   With weak topics it offers two next steps, Review and Continue, as buttons that send their own
-  text (issue #169).
+  text (issue #169). Earlier answers keep their suggestion as text, marked "Accepted" when the
+  student's next message accepted it, so the chat shows what a "Yes, please" agreed to.
 */
 
 const REVIEW = "Review: Gini index, which went wrong in your exam (page 15)";
@@ -119,18 +120,22 @@ async function openChat(user, title) {
 }
 
 describe("the suggestion of the next step", () => {
-  it("shows only the latest answer's suggestion, and Yes, please asks for it", async () => {
+  it("offers Yes, please on the latest answer only, and keeps what it accepted in the chat", async () => {
     const user = await openWorkspace();
     await openChat(user, "Hunt's algorithm");
     expect(await screen.findByText("Shall I explain the Gini index (page 15)?")).toBeInTheDocument();
-    expect(screen.queryByText("Shall I explain impurity measures (page 13)?")).not.toBeInTheDocument();
+    // An earlier answer keeps its suggestion as text; a different question followed, so not accepted.
+    expect(screen.getByText("Shall I explain impurity measures (page 13)?")).toBeInTheDocument();
+    expect(screen.queryByText("Accepted")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Yes, please" })).toHaveLength(1);
 
     await user.click(screen.getByRole("button", { name: "Yes, please" }));
     await waitFor(() => expect(backend.sent).toEqual([{ id: "s-hunt", content: "Yes, please" }]));
-    // The new answer's suggestion replaces the old one.
+    // The new answer has the button; the accepted suggestion stays above "Yes, please", marked.
     expect(await screen.findByText(SUGGESTION, {}, { timeout: 4000 })).toBeInTheDocument();
-    expect(screen.queryByText("Shall I explain the Gini index (page 15)?")).not.toBeInTheDocument();
+    const accepted = screen.getByText("Shall I explain the Gini index (page 15)?").closest(".chat-suggestion");
+    expect(within(accepted).getByText("Accepted")).toBeInTheDocument();
+    expect(within(accepted).queryByRole("button")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Yes, please" })).toHaveLength(1);
   });
 
@@ -150,13 +155,16 @@ describe("the suggestion of the next step", () => {
     expect(options.map((button) => button.textContent)).toEqual([REVIEW, CONTINUE]);
     // No "Yes, please": with two options a yes wouldn't say which.
     expect(screen.queryByRole("button", { name: "Yes, please" })).not.toBeInTheDocument();
-    // Only the latest answer offers anything.
-    expect(screen.queryByText("Shall I explain information gain (page 17)?")).not.toBeInTheDocument();
+    // Only the latest answer offers anything; the earlier suggestion is text only.
+    expect(screen.getByText("Shall I explain information gain (page 17)?")).toBeInTheDocument();
 
     await user.click(within(group).getByRole("button", { name: REVIEW }));
     await waitFor(() => expect(backend.sent).toEqual([{ id: "s-weak", content: REVIEW }]));
-    // The choice shows in the chat like a typed question.
+    // The choice shows in the chat like a typed question, and is ticked in the options above it.
     expect(await screen.findByText(REVIEW, { selector: ".chat-msg__text" })).toBeInTheDocument();
+    const [past] = screen.getAllByRole("group", { name: "Choose your next step" });
+    expect(within(past).queryAllByRole("button")).toHaveLength(0);
+    expect(within(past).getByText("(chosen)", { exact: false }).closest(".chat-suggestion__option")).toHaveTextContent(REVIEW);
   });
 
   it("sends the Continue option's text", async () => {
@@ -171,8 +179,11 @@ describe("the suggestion of the next step", () => {
     const user = await openWorkspace();
     await openChat(user, "Which way next");
     expect(await screen.findByText("Would you like to review the Gini index or continue with page 19?")).toBeInTheDocument();
-    const group = screen.getByRole("group", { name: "Choose your next step" });
-    expect(within(group).getAllByRole("button")).toHaveLength(2);
+    // The first answer's options stay as text ("Yes, please" picked neither); the question back has the buttons.
+    const [past, latest] = screen.getAllByRole("group", { name: "Choose your next step" });
+    expect(within(past).queryAllByRole("button")).toHaveLength(0);
+    expect(within(past).queryByText("(chosen)", { exact: false })).not.toBeInTheDocument();
+    expect(within(latest).getAllByRole("button")).toHaveLength(2);
     expect(screen.queryByText("Not from your materials")).not.toBeInTheDocument();
   });
 

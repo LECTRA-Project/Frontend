@@ -1345,6 +1345,38 @@ button.cf-material__open:hover {
 .chat-msg--fresh .chat-suggestion {
   animation: chat-fade-in 300ms ease-out;
 }
+/* An earlier answer's suggestion: kept as text (no buttons), quieter than the latest one. */
+.chat-suggestion--past {
+  border-style: dashed;
+  background: transparent;
+}
+.chat-suggestion--past .chat-suggestion__text {
+  color: var(--text-secondary);
+}
+.chat-suggestion__accepted {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+.chat-suggestion__option--past {
+  color: var(--text-secondary);
+  cursor: default;
+}
+.chat-suggestion__option--past:hover {
+  border-color: var(--border-default);
+}
+.chat-suggestion__option--chosen {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.chat-suggestion__option--chosen:hover {
+  border-color: var(--accent);
+}
 .chat-answer__copy {
   gap: 6px;
   color: var(--text-secondary);

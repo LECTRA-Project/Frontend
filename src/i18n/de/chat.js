@@ -61,6 +61,8 @@ export default {
   "{count} lines": "{count} Zeilen",
   "Next step": "Nächster Schritt",
   "Yes, please": "Ja, bitte",
+  Accepted: "Angenommen",
+  chosen: "gewählt",
   "Choose your next step": "Wähle deinen nächsten Schritt",
 
   // Composer
