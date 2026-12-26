@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { t } from "../i18n/i18n.js";
+import { isServerTrouble, reportServerTrouble } from "./serverStatus.js";
 
 /*
   API CLIENT — the one axios instance every request in the app goes through.
@@ -214,6 +215,9 @@ apiClient.interceptors.response.use(
 
     // Retried and still rejected: the account is gone or the token is unusable.
     if (status === 401 && sentAuth && config.authRetried) expireSession();
+
+    // Timeout, no answer or 502/503/504: the server is asleep or restarting (serverStatus.js).
+    if (isServerTrouble(error)) reportServerTrouble();
 
     return Promise.reject(toApiError(error));
   },

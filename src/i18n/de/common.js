@@ -85,4 +85,10 @@ export default {
   "Unable to change your password.": "Dein Passwort konnte nicht geändert werden.",
   "Unable to send the password reset email.": "Die E-Mail zum Zurücksetzen des Passworts konnte nicht gesendet werden.",
   "Unable to reset the password.": "Das Passwort konnte nicht zurückgesetzt werden.",
+
+  // Server status banner (src/components/ServerStatusBanner.jsx)
+  "Starting the server, this can take up to a minute…": "Der Server startet, das kann bis zu einer Minute dauern …",
+  "The server can't be reached right now.": "Der Server ist gerade nicht erreichbar.",
+  Retry: "Erneut versuchen",
+  "Waiting for the server…": "Warte auf den Server …",
 };

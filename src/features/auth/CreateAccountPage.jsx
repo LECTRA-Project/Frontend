@@ -7,6 +7,7 @@ import Button from "../../components/ui/Button.jsx";
 import FormikTextField from "../../components/ui/FormikTextField.jsx";
 import PasswordRequirements from "../../components/ui/PasswordRequirements.jsx";
 import useDocumentTitle from "../../components/useDocumentTitle.js";
+import { useServerStatus } from "../../api/serverStatus.js";
 import { useI18n } from "../../i18n/i18n.js";
 import { useAuth } from "./authContext.js";
 import LanguageSwitch from "./LanguageSwitch.jsx";
@@ -24,6 +25,8 @@ export default function CreateAccountPage() {
   const { register, login } = useAuth();
   const [formError, setFormError] = useState("");
   const { t } = useI18n();
+  // While the backend wakes up, the button waits instead of sending a request that times out.
+  const serverWaking = useServerStatus() === "waking";
   useDocumentTitle(t("Create account"));
 
   return (
@@ -103,8 +106,8 @@ export default function CreateAccountPage() {
           required
         />
 
-        <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-          {isSubmitting ? t("Creating account…") : t("Create account")}
+        <Button type="submit" variant="primary" fullWidth disabled={isSubmitting || serverWaking}>
+          {isSubmitting ? t("Creating account…") : serverWaking ? t("Waiting for the server…") : t("Create account")}
         </Button>
 
         <p className="auth-card__switch">
