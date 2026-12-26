@@ -43,7 +43,7 @@ const openProfileMenu = (user) => user.click(screen.getByRole("button", { name: 
 describe("sign in", () => {
   it("opens the password reset page from the forgot-password link", async () => {
     const user = userEvent.setup();
-    const { router } = renderApp("/");
+    const { router } = renderApp("/login");
 
     await user.click(screen.getByRole("link", { name: "Forgot password?" }));
 
@@ -54,7 +54,7 @@ describe("sign in", () => {
   it("signs in and opens a new chat in the workspace with the real user", async () => {
     backendWithUser();
     const user = userEvent.setup();
-    const { router } = renderApp("/");
+    const { router } = renderApp("/login");
 
     await fillSignIn(user, TEST_USER.email, "secret123");
 
@@ -73,19 +73,19 @@ describe("sign in", () => {
   it("shows the backend error for a wrong password and stays on sign-in", async () => {
     backendWithUser();
     const user = userEvent.setup();
-    const { router } = renderApp("/");
+    const { router } = renderApp("/login");
 
     await fillSignIn(user, TEST_USER.email, "wrong-password");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe("/login");
     expect(savedToken()).toBeNull();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
   it("checks empty fields without calling the backend", async () => {
     const user = userEvent.setup();
-    renderApp("/");
+    renderApp("/login");
 
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -97,7 +97,7 @@ describe("sign in", () => {
   it("shows a connection error when the backend is down", async () => {
     api.onPost("/auth/login").networkError();
     const user = userEvent.setup();
-    renderApp("/");
+    renderApp("/login");
 
     await fillSignIn(user, TEST_USER.email, "secret123");
 
@@ -168,7 +168,7 @@ describe("reset password", () => {
     await user.type(screen.getByLabelText("Confirm password"), "StrongerPass1!");
     await user.click(screen.getByRole("button", { name: "Reset password" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(JSON.parse(api.history.post[0].data)).toEqual({
       token: "reset-token",
       new_password: "StrongerPass1!",
@@ -377,7 +377,7 @@ describe("create account", () => {
 
     await fillRegister(user);
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(savedToken()).toBeNull();
     expect(await screen.findByRole("status")).toHaveTextContent("Account created, please sign in.");
   });
@@ -513,7 +513,7 @@ describe("profile form validation", () => {
       current_password: "secret123",
       new_password: "StrongerPass1!",
     });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(savedToken()).toBeNull();
     expect(await screen.findByRole("status")).toHaveTextContent("Your password has been changed. Please sign in again.");
     await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument(), { timeout: 4000 });
@@ -567,7 +567,7 @@ describe("session", () => {
   it("restores a saved session on reload and skips the sign-in page", async () => {
     backendWithUser();
     saveToken(token);
-    const { router } = renderApp("/");
+    const { router } = renderApp("/login");
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/workspace"));
     expect(screen.getByRole("button", { name: "Open profile menu" })).toHaveTextContent("AL");
@@ -577,7 +577,7 @@ describe("session", () => {
     for (const path of ["/workspace", "/workspace/exam", "/profile", "/settings", "/statistics", "/teacher"]) {
       const { router, unmount } = renderApp(path);
       expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
-      expect(router.state.location.pathname).toBe("/");
+      expect(router.state.location.pathname).toBe("/login");
       unmount();
     }
     expect(api.history.get).toHaveLength(0);
@@ -610,7 +610,7 @@ describe("session", () => {
 
     await act(() => apiClient.get("/materials").catch(() => {}));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(screen.getByText("Your session has expired. Please sign in again.")).toBeInTheDocument();
   });
 
@@ -672,7 +672,7 @@ describe("session", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: "lectra.authToken", newValue: null }));
     });
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
   });
 
   describe("when another tab saves a new token", () => {
@@ -732,13 +732,13 @@ describe("session", () => {
     await openProfileMenu(user);
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(savedToken()).toBeNull();
     expect(screen.queryByText(/session has expired/)).not.toBeInTheDocument();
 
     // The workspace is closed again.
     await act(() => router.navigate("/workspace"));
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe("/login");
   });
 
   it("signing in again after signing out from a profile page opens a new chat", async () => {

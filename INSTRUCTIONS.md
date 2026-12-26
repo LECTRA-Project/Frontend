@@ -116,7 +116,8 @@ Vite only exposes variables prefixed with `VITE_` to browser code. Do not put se
 
 | URL | Page | Access |
 | --- | --- | --- |
-| `/` | Sign in | Guest |
+| `/` | Public start page: what LECTRA is, with links to sign in and create an account | Guest |
+| `/login` | Sign in | Guest |
 | `/create-account` | Create account | Guest |
 | `/forget-password` | Request a reset email | Guest |
 | `/reset-password?token=...` | Choose a new password | Public reset link; the page captures the token and immediately removes it from the visible URL |
@@ -129,7 +130,7 @@ Vite only exposes variables prefixed with `VITE_` to browser code. Do not put se
 | `/settings` | Account preferences | Signed in |
 | `/statistics` | Statistics: the overall numbers, exam performance and history, and the course completion per lecture (see *Statistics* below) | Signed in |
 
-Unknown routes redirect to sign-in. Reset links remain accessible when a browser already has an authenticated session. The reset token must be present in the emailed URL to bootstrap the flow; after the app captures it, the URL is replaced with `/reset-password` before rendering.
+Unknown routes redirect to the start page; protected pages redirect guests to `/login`. Reset links remain accessible when a browser already has an authenticated session. The reset token must be present in the emailed URL to bootstrap the flow; after the app captures it, the URL is replaced with `/reset-password` before rendering.
 
 **The chat-first workspace.** Under the header the page is: menu | chat | [notebook] | [material viewer].
 

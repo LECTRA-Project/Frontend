@@ -64,7 +64,7 @@ export default function ForgetPasswordPage() {
           label={t("Email")}
           name="email"
           type="email"
-          placeholder="name@university.edu"
+          placeholder="you@example.com"
           autoComplete="email"
           required
         />
@@ -74,7 +74,7 @@ export default function ForgetPasswordPage() {
         </Button>
 
         <p className="auth-card__switch">
-          {t("Remember your password?")} <Link to="/">{t("Sign in")}</Link>
+          {t("Remember your password?")} <Link to="/login">{t("Sign in")}</Link>
         </p>
       </Form>
         )}

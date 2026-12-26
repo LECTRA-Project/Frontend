@@ -88,7 +88,7 @@ export default function SignInPage() {
           label={t("Email")}
           name="email"
           type="email"
-          placeholder="name@university.edu"
+          placeholder="you@example.com"
           autoComplete="email"
           required
         />

@@ -28,7 +28,7 @@ const languageGroup = () => screen.getByRole("group", { name: /^(Language|Sprach
 
 describe("language on the signed-out pages", () => {
   it("is English for a guest without a stored language", async () => {
-    renderApp("/");
+    renderApp("/login");
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Deutsch" })).toHaveAttribute("aria-pressed", "false");
@@ -46,7 +46,7 @@ describe("language on the signed-out pages", () => {
     await user.click(screen.getByRole("button", { name: "Profilmenü öffnen" }));
     await user.click(screen.getByRole("menuitem", { name: "Abmelden" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(await screen.findByRole("heading", { name: "Anmelden" })).toBeInTheDocument();
     expect(screen.getByLabelText("E-Mail")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Passwort vergessen?" })).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe("language on the signed-out pages", () => {
 
   it("switches with EN / DE on the sign-in page and keeps the choice after a reload", async () => {
     const user = userEvent.setup();
-    const first = renderApp("/");
+    const first = renderApp("/login");
     await screen.findByRole("heading", { name: "Sign in" });
 
     await user.click(screen.getByRole("button", { name: "Deutsch" }));
@@ -71,7 +71,7 @@ describe("language on the signed-out pages", () => {
     expect(await screen.findByText("Bitte gib deine E-Mail-Adresse ein.")).toBeInTheDocument();
 
     first.unmount();
-    renderApp("/");
+    renderApp("/login");
     expect(await screen.findByRole("heading", { name: "Anmelden" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "English" }));
@@ -135,7 +135,7 @@ describe("blocked storage", () => {
       return setItem.call(localStorage, key, value);
     });
     const user = userEvent.setup();
-    renderApp("/");
+    renderApp("/login");
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Deutsch" }));

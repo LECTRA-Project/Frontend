@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
+import HomePage from "../features/home/HomePage.jsx";
 import SignInPage from "../features/auth/SignInPage.jsx";
 import CreateAccountPage from "../features/auth/CreateAccountPage.jsx";
 import ForgetPasswordPage from "../features/auth/ForgetPasswordPage.jsx";
@@ -20,7 +21,8 @@ import CoursePage from "../features/teacher/CoursePage.jsx";
   All screens of the app and their URLs.
 
   Guests only (signed-in users are sent on to a new chat in the workspace):
-  /                    Sign in
+  /                    Public start page: what LECTRA is
+  /login               Sign in
   /create-account      Create account
   /forget-password     Request a password reset link
   /reset-password      Choose a new password
@@ -44,7 +46,8 @@ export const routes = [
   {
     element: <GuestOnly />,
     children: [
-      { path: "/", element: <SignInPage /> },
+      { path: "/", element: <HomePage /> },
+      { path: "/login", element: <SignInPage /> },
       { path: "/create-account", element: <CreateAccountPage /> },
       { path: "/forget-password", element: <ForgetPasswordPage /> },
     ],
@@ -77,7 +80,7 @@ export const routes = [
       },
     ],
   },
-  // Unknown URLs go back to sign-in.
+  // Unknown URLs go back to the start page.
   { path: "*", element: <Navigate to="/" replace /> },
 ];
 

@@ -49,7 +49,7 @@ export default function ResetPasswordPage() {
           }
           try {
             await resetPassword({ token, newPassword: values.newPassword });
-            navigate("/", { replace: true, state: { passwordReset: true } });
+            navigate("/login", { replace: true, state: { passwordReset: true } });
           } catch (error) {
             const { new_password: newPasswordError, ...otherErrors } = error.fieldErrors ?? {};
             if (newPasswordError) setFieldError("newPassword", newPasswordError);
@@ -104,7 +104,7 @@ export default function ResetPasswordPage() {
         </Button>
 
         <p className="auth-card__switch">
-          {t("Remember your password?")} <Link to="/">{t("Sign in")}</Link>
+          {t("Remember your password?")} <Link to="/login">{t("Sign in")}</Link>
         </p>
       </Form>
         )}
