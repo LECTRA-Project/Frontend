@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import ServerStatusBanner from "../components/ServerStatusBanner.jsx";
 import { mockApi, renderApp } from "../test/helpers.jsx";
 import { apiClient } from "./client.js";
-import { getServerStatus, isServerTrouble, resetServerStatus, serverStatusSettings, watchServer } from "./serverStatus.js";
+import {
+  getServerStatus,
+  isServerTrouble,
+  resetServerStatus,
+  serverStatusSettings,
+  subscribeServerStatus,
+  watchServer,
+} from "./serverStatus.js";
 
 /* #130: a friendly screen while the backend (Render free plan) wakes up. */
 const defaults = { ...serverStatusSettings };
@@ -73,11 +80,28 @@ describe("server status", () => {
     await waitFor(() => expect(getServerStatus()).toBe("ok"));
 
     api.resetHandlers();
-    api.onGet("/health").replyOnce(503).onGet("/health").reply(200, {});
+    // Still down for a few checks (longer than slowAfterMs): then the banner shows.
+    api.onGet("/health").replyOnce(503).onGet("/health").replyOnce(503).onGet("/health").replyOnce(503).onGet("/health").reply(200, {});
     api.onGet("/projects").reply(503);
     await expect(apiClient.get("/projects")).rejects.toMatchObject({ status: 503 });
-    expect(getServerStatus()).toBe("waking");
+    await waitFor(() => expect(getServerStatus()).toBe("waking"));
     await waitFor(() => expect(getServerStatus()).toBe("ok"));
+  });
+
+  it("shows no banner when a slow request times out but the server answers", async () => {
+    api.onGet("/health").reply(200, {});
+    render(<ServerStatusBanner />);
+    watchServer(apiClient);
+    await waitFor(() => expect(getServerStatus()).toBe("ok"));
+
+    const seen = [];
+    const unsubscribe = subscribeServerStatus(() => seen.push(getServerStatus()));
+    api.onPost("/chat").timeout();
+    await expect(apiClient.post("/chat", {})).rejects.toMatchObject({ code: "ECONNABORTED" });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    unsubscribe();
+    expect(seen).not.toContain("waking");
+    expect(starting()).not.toBeInTheDocument();
   });
 
   it("ignores ordinary errors and does nothing before App starts watching", async () => {

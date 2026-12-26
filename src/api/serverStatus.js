@@ -11,7 +11,8 @@ import { useSyncExternalStore } from "react";
   settings.giveUpAfterMs ("down", with a Retry button).
 
   Later, a timeout, network error or 502/503/504 on any request calls
-  reportServerTrouble(), which starts the same wait again while the server recovers.
+  reportServerTrouble(), which checks again the same way (the banner only if /health is slow
+  too) and waits while the server recovers.
 
   Any HTTP answer below 500 counts as awake: the server is there, even if the route says no.
 
@@ -69,8 +70,9 @@ async function waitForServer({ waking = false } = {}) {
   const { slowAfterMs, retryEveryMs, giveUpAfterMs } = serverStatusSettings;
   const started = Date.now();
   if (waking) setStatus("waking");
+  // Not answered within slowAfterMs (status may still be "ok" from before): show the banner.
   const slowTimer = setTimeout(() => {
-    if (thisRun === run && status !== "ok") setStatus("waking");
+    if (thisRun === run) setStatus("waking");
   }, slowAfterMs);
 
   try {
@@ -100,9 +102,13 @@ export function retryServer() {
   if (watching) waitForServer({ waking: true });
 }
 
-/* A request failed in a way that means the server is asleep or restarting. */
+/*
+  A request failed in a way that may mean the server is asleep or restarting. Check first:
+  a slow answer from the AI times out while the server itself is fine, so the banner only
+  shows if /health doesn't answer within settings.slowAfterMs either.
+*/
 export function reportServerTrouble() {
-  if (watching && status !== "waking") waitForServer({ waking: true });
+  if (watching && status !== "waking") waitForServer();
 }
 
 /* Is this failure a sign the server is unreachable (rather than an ordinary error)? */
