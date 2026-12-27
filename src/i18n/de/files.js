@@ -99,6 +99,7 @@ export default {
     "Lectra liest diese Datei. Ihr Inhalt erscheint hier, sobald die Verarbeitung abgeschlossen ist.",
   "Retry processing": "Verarbeitung erneut versuchen",
   "Loading content…": "Inhalt wird geladen …",
+  "Loading the image…": "Bild wird geladen …",
 
   // Rename / delete a lecture
   "Rename lecture": "Vorlesung umbenennen",
