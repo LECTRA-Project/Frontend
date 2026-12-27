@@ -214,7 +214,11 @@ export function useLectureChat({ enabled }) {
           }
         }
         if (controller.signal.aborted) return;
-        setMessages(list.map((message) => ({ ...message, extras: [] })));
+        // The list was emptied when loading started: what is in it now was asked or answered
+        // meanwhile. It stays (after the loaded messages) unless the load already has it (FE-26).
+        const loaded = list.map((message) => ({ ...message, extras: [] }));
+        const loadedIds = new Set(loaded.map((message) => message.id));
+        setMessages((current) => [...loaded, ...current.filter((message) => !loadedIds.has(message.id))]);
         setOlderPage(older);
       } catch (err) {
         if (controller.signal.aborted || err?.name === "CanceledError") return;

@@ -153,3 +153,26 @@ describe("the material open beside the chat", () => {
     expect(sentBodies()[0]).not.toHaveProperty("lecture_id");
   });
 });
+
+// FE-26: a question asked while the chat was still loading vanished when the (older) load arrived.
+describe("a question asked while the chat loads", () => {
+  it("stays when the load finishes after it", async () => {
+    let releaseLoad;
+    api.onGet(/\/chat\/sessions\/s-hunt\/messages$/).replyOnce(() => new Promise((resolve) => (releaseLoad = resolve)));
+    api.handlers.unshift(api.handlers.pop()); // checked before the fake backend's handler
+    const user = await openWorkspace();
+    await user.click(within(menu()).getByRole("button", { name: "Hunt's algorithm" }));
+    await waitFor(() => expect(releaseLoad).toBeDefined());
+
+    await user.type(input(), "Asked while loading{Enter}");
+    await waitFor(() =>
+      expect(api.history.post.some((request) => /\/chat\/sessions\/s-hunt\/messages$/.test(request.url))).toBe(true)
+    );
+    await settle();
+    releaseLoad([200, { status: true, message: "ok", data: { messages: [], page: 1, page_size: 50, total: 0, total_pages: 1 } }]);
+    await settle();
+
+    expect(screen.getByText("Asked while loading")).toBeInTheDocument();
+    expect(backend.messages["s-hunt"]).toHaveLength(2); // asked and answered once
+  });
+});
