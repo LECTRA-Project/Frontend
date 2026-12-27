@@ -12,6 +12,8 @@ import { useI18n } from "../../i18n/i18n.js";
     icon         optional element shown before the title
     width        dialog width in px
     onClose      called when the dialog should close
+    closable     false while the dialog is saving: Escape, the scrim and the close button
+                 then do nothing, so the result (or an error) isn't lost (default true)
 
   Focus: a field with autoFocus keeps the focus (else the dialog itself gets it),
   Tab and Shift+Tab stay inside the dialog, and on close the focus goes back to
@@ -43,7 +45,7 @@ function restoreFocus({ element, regions }) {
   }
 }
 
-export default function Modal({ title, titleExtra, icon, width = 520, onClose, className = "", children }) {
+export default function Modal({ title, titleExtra, icon, width = 520, onClose, closable = true, className = "", children }) {
   const { t } = useI18n();
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -53,8 +55,10 @@ export default function Modal({ title, titleExtra, icon, width = 520, onClose, c
 
   // Keep the latest onClose in a ref so the effect below only runs once per opening.
   const onCloseRef = useRef(onClose);
+  const closableRef = useRef(closable);
   useEffect(() => {
     onCloseRef.current = onClose;
+    closableRef.current = closable;
   });
 
   useEffect(() => {
@@ -67,7 +71,7 @@ export default function Modal({ title, titleExtra, icon, width = 520, onClose, c
         // Escape belongs to the dialog: it must not also close what is behind it (the phone
         // menu listens on window). React may remove the dialog before that listener runs.
         event.stopPropagation();
-        onCloseRef.current();
+        if (closableRef.current) onCloseRef.current();
       }
       if (event.key === "Tab") trapTab(event);
     }
@@ -112,7 +116,7 @@ export default function Modal({ title, titleExtra, icon, width = 520, onClose, c
       className="modal-scrim"
       onMouseDown={(event) => {
         // Only close when the click starts on the scrim itself, not inside the dialog.
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && closable) onClose();
       }}
     >
       <div
@@ -130,7 +134,7 @@ export default function Modal({ title, titleExtra, icon, width = 520, onClose, c
             {title}
             {titleExtra}
           </h2>
-          <IconButton icon="close" label={t("Close")} onClick={onClose} />
+          <IconButton icon="close" label={t("Close")} onClick={onClose} disabled={!closable} />
         </div>
         {children}
       </div>

@@ -52,7 +52,7 @@ export function CourseDialog({ course = null, onSave, onCancel }) {
   }
 
   return (
-    <Modal title={course ? t("Edit course") : t("New course")} width={480} onClose={onCancel}>
+    <Modal title={course ? t("Edit course") : t("New course")} width={480} onClose={onCancel} closable={!saving}>
       <form className="project-form" onSubmit={handleSubmit} noValidate>
         <TextField
           label={t("Course title")}
@@ -125,7 +125,7 @@ export function ConfirmActionDialog({ title, children, confirmLabel, busyLabel, 
   }
 
   return (
-    <Modal title={title} width={460} onClose={onCancel}>
+    <Modal title={title} width={460} onClose={onCancel} closable={!busy}>
       <div className="confirm">
         <div className="confirm__text">
           {children}
@@ -193,7 +193,7 @@ export function AddLecturesDialog({ inCourse, onAdd, onCancel }) {
   }
 
   return (
-    <Modal title={t("Add lectures")} width={520} onClose={onCancel}>
+    <Modal title={t("Add lectures")} width={520} onClose={onCancel} closable={!adding}>
       <div className="teacher-add">
         {loadError ? (
           <p className="field__error" role="alert">

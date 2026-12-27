@@ -85,6 +85,31 @@ describe("the teacher's courses", () => {
     expect(screen.getByText("No lectures yet")).toBeInTheDocument();
   });
 
+  // FE-20: Escape, the background or X closed the dialog mid-save; the error was then lost.
+  it("keeps the dialog open while saving, so a failure is shown in it", async () => {
+    api.onGet("/courses").reply(200, ok([]));
+    let answer;
+    api.onPost("/courses").reply(() => new Promise((resolve) => (answer = resolve)));
+    const user = userEvent.setup();
+    const { router } = renderApp("/teacher");
+
+    await user.click(await screen.findByRole("button", { name: "New course" }));
+    const dialog = screen.getByRole("dialog", { name: "New course" });
+    await user.type(within(dialog).getByLabelText("Course title"), "Machine learning");
+    await user.click(within(dialog).getByRole("button", { name: "Create course" }));
+    await waitFor(() => expect(answer).toBeDefined());
+
+    await user.keyboard("{Escape}");
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeDisabled();
+    expect(screen.getByRole("dialog", { name: "New course" })).toBeInTheDocument();
+
+    answer([500, { status: false, message: "Database unavailable", data: null }]);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Database unavailable");
+    expect(router.state.location.pathname).toBe("/teacher");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("edits and deletes a course from its card", async () => {
     api.onGet("/courses").reply(200, ok([SUMMARY]));
     api.onPatch("/courses/c1").reply(200, ok(course({ title: "Deep learning" })));
