@@ -123,6 +123,7 @@ describe("one course", () => {
     renderApp("/teacher/courses/c1");
 
     expect(await screen.findByLabelText("Join code ABCD2345")).toHaveTextContent("ABCD2345");
+    expect(document.title).toBe("Machine learning · LECTRA"); // FE-12: the course's own tab title
     await user.click(screen.getByRole("button", { name: "Copy" }));
     expect(await navigator.clipboard.readText()).toBe("ABCD2345");
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();

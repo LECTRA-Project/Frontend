@@ -5,6 +5,7 @@ import PageShell from "../../components/PageShell.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Icon from "../../components/ui/Icon.jsx";
 import Menu from "../../components/ui/Menu.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
 import { createCourse, deleteCourse, listCourses, updateCourse } from "../../api/services/courses.js";
 import { useI18n } from "../../i18n/i18n.js";
 import { ConfirmActionDialog, CourseDialog } from "./CourseDialogs.jsx";
@@ -20,6 +21,7 @@ import "./teacher.css";
 */
 export default function TeacherPage() {
   const { t } = useI18n();
+  useDocumentTitle(t("Teacher"));
   const navigate = useNavigate();
   const [courses, setCourses] = useState(null); // null: loading
   const [error, setError] = useState(null);

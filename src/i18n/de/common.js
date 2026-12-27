@@ -102,6 +102,7 @@ export default {
   "This value isn’t accepted.": "Dieser Wert wird nicht akzeptiert.",
 
   // Start page (src/features/home/HomePage.jsx) and the session loading screen (RouteGuards.jsx)
+  Welcome: "Willkommen",
   "Study with your own lecture materials": "Lerne mit deinen eigenen Vorlesungsunterlagen",
   "LECTRA is a university course project that helps students study from the lecture files they upload.":
     "LECTRA ist ein Universitätsprojekt, das Studierenden hilft, mit den hochgeladenen Vorlesungsdateien zu lernen.",

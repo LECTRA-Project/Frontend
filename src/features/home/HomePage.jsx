@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import Brand from "../../components/Brand.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
 import { useI18n } from "../../i18n/i18n.js";
 import LanguageSwitch from "../auth/LanguageSwitch.jsx";
 import "../auth/auth.css";
@@ -13,6 +14,7 @@ import "./home.css";
 */
 export default function HomePage() {
   const { t } = useI18n();
+  useDocumentTitle(t("Welcome"));
   return (
     <main className="auth-page">
       <LanguageSwitch />
