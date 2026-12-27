@@ -108,19 +108,20 @@ export default function LectureContentPanel({
   const slides = isSlides(lecture);
   const officeCapable = slides && /^https:\/\//.test(lecture.s3_url ?? "");
   const [officeChoice, setOfficeChoice] = useState(() => (officeAllowed() ? "allowed" : null));
-  const officeSlides = officeCapable && officeChoice === "allowed";
-  const askOffice = officeCapable && officeChoice === null; // nothing loads until the student chooses
+  // Office mode until the student says no: while asking, nothing else loads or shows either.
+  const officeSlides = officeCapable && officeChoice !== "declined";
+  const askOffice = officeCapable && officeChoice === null;
   // A cited slide: the Office viewer starts at it.
   const startSlide = officeSlides && focus?.sourceType === "slide" ? focus.sourceNumber : null;
 
   useEffect(() => {
-    if (status !== "completed" || officeSlides || askOffice || isImage) return undefined;
+    if (status !== "completed" || officeSlides || isImage) return undefined;
     const controller = new AbortController();
     getLectureContent(lecture.id, { signal: controller.signal }).then(setContent, (err) => {
       if (!controller.signal.aborted) setError(err);
     });
     return () => controller.abort();
-  }, [lecture.id, lecture.content_version, status, officeSlides, askOffice, isImage]);
+  }, [lecture.id, lecture.content_version, status, officeSlides, isImage]);
 
   useEffect(() => {
     if (!isImage || basic) return undefined;
@@ -321,7 +322,7 @@ export default function LectureContentPanel({
               </div>
             </div>
           )}
-          {officeSlides && (
+          {officeSlides && !askOffice && (
             <iframe
               className="lecture-view__slides"
               title={t("Slides: {title}", { title: lecture.title })}
@@ -329,7 +330,7 @@ export default function LectureContentPanel({
               allowFullScreen
             />
           )}
-          {basic && !isImage && !officeSlides && !askOffice && (
+          {basic && !isImage && !officeSlides && (
             <p className="lecture-view__notice" role="status">
               {t(
                 "This file can’t be previewed in the browser — use Download to open it. Reading slides and notebook text for the study assistant needs the AI-enabled backend, which this server doesn’t run yet."
@@ -337,7 +338,7 @@ export default function LectureContentPanel({
             </p>
           )}
 
-          {slides && !officeSlides && !askOffice && !basic && status === "completed" && (
+          {slides && !officeSlides && !basic && status === "completed" && (
             <p className="lecture-view__notice" role="status">
               {officeChoice === "declined" ? t("Showing the slide text.") : t("Slide preview not available — showing slide text.")}
             </p>
@@ -365,7 +366,7 @@ export default function LectureContentPanel({
               {error.message}
             </p>
           )}
-          {status === "completed" && !officeSlides && !askOffice && !isImage && !content && !error && <p className="lecture-view__notice">{t("Loading content…")}</p>}
+          {status === "completed" && !officeSlides && !isImage && !content && !error && <p className="lecture-view__notice">{t("Loading content…")}</p>}
 
           {groups.map((group, index) => {
             const highlighted = citedActive && index === focusIndex;
