@@ -32,13 +32,26 @@ const ZOOM_MAX = 200;
   https URL the extracted slide text is shown. A cited slide is opened with wdSlideIndex=<slide>.
 */
 export const OFFICE_VIEWER = "https://view.officeapps.live.com/op/embed.aspx?src=";
+/*
+  The Office viewer gets the file's link, so it is only used once the student agreed (FE-36).
+  "Show preview" is remembered in this browser; "Show slide text" only for this view.
+*/
+export const OFFICE_CONSENT_KEY = "lectra:office-viewer:v1";
+function officeAllowed() {
+  try {
+    return localStorage.getItem(OFFICE_CONSENT_KEY) === "allowed";
+  } catch {
+    return false;
+  }
+}
 const isSlides = (lecture) => /powerpoint|presentation/.test(lecture.file_type ?? "") || /\.pptx?$/i.test(lecture.original_filename ?? "");
 
 /*
   Viewer for slides, notebooks and images beside the chat (PDFs use PdfViewerPanel).
   PowerPoint slides are shown as real slides in the Office Online viewer (see OFFICE_VIEWER),
-  also when opened from a source in an answer: then it starts at the cited slide. Only without
-  a public file URL is the slide text shown instead (with a notice).
+  also when opened from a source in an answer: then it starts at the cited slide. The student
+  is asked first (the viewer gets the file's link); without a public file URL, or when the
+  student chooses it, the slide text is shown instead (with a notice).
 
   Shows the text Lectra extracted from the file, one block per slide or notebook cell,
   in the same order as the original. The toolbar steps through the blocks and zooms.
@@ -93,18 +106,21 @@ export default function LectureContentPanel({
     ? !/(pdf|powerpoint|presentation|ipynb|markdown)/.test(lecture.file_type)
     : materialType(lecture.file_type) === "image" || lecture.source_type == null;
   const slides = isSlides(lecture);
-  const officeSlides = slides && /^https:\/\//.test(lecture.s3_url ?? "");
+  const officeCapable = slides && /^https:\/\//.test(lecture.s3_url ?? "");
+  const [officeChoice, setOfficeChoice] = useState(() => (officeAllowed() ? "allowed" : null));
+  const officeSlides = officeCapable && officeChoice === "allowed";
+  const askOffice = officeCapable && officeChoice === null; // nothing loads until the student chooses
   // A cited slide: the Office viewer starts at it.
   const startSlide = officeSlides && focus?.sourceType === "slide" ? focus.sourceNumber : null;
 
   useEffect(() => {
-    if (status !== "completed" || officeSlides || isImage) return undefined;
+    if (status !== "completed" || officeSlides || askOffice || isImage) return undefined;
     const controller = new AbortController();
     getLectureContent(lecture.id, { signal: controller.signal }).then(setContent, (err) => {
       if (!controller.signal.aborted) setError(err);
     });
     return () => controller.abort();
-  }, [lecture.id, lecture.content_version, status, officeSlides, isImage]);
+  }, [lecture.id, lecture.content_version, status, officeSlides, askOffice, isImage]);
 
   useEffect(() => {
     if (!isImage || basic) return undefined;
@@ -277,6 +293,34 @@ export default function LectureContentPanel({
           {isImage && (basic ? lecture.s3_url : imageUrl) && (
             <img className="lecture-view__image" src={basic ? lecture.s3_url : imageUrl} alt={lecture.title} />
           )}
+          {askOffice && (
+            <div className="lecture-view__notice" role="group" aria-label={t("Slide preview")}>
+              <p>
+                {t(
+                  "The slide preview uses Microsoft’s Office viewer, which gets a link to this file. Without it, the slide text is shown."
+                )}
+              </p>
+              <div className="lecture-view__choices">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    try {
+                      localStorage.setItem(OFFICE_CONSENT_KEY, "allowed");
+                    } catch {
+                      // not remembered: asked again next time
+                    }
+                    setOfficeChoice("allowed");
+                  }}
+                >
+                  {t("Show preview")}
+                </Button>
+                <Button size="sm" onClick={() => setOfficeChoice("declined")}>
+                  {t("Show slide text")}
+                </Button>
+              </div>
+            </div>
+          )}
           {officeSlides && (
             <iframe
               className="lecture-view__slides"
@@ -285,7 +329,7 @@ export default function LectureContentPanel({
               allowFullScreen
             />
           )}
-          {basic && !isImage && !officeSlides && (
+          {basic && !isImage && !officeSlides && !askOffice && (
             <p className="lecture-view__notice" role="status">
               {t(
                 "This file can’t be previewed in the browser — use Download to open it. Reading slides and notebook text for the study assistant needs the AI-enabled backend, which this server doesn’t run yet."
@@ -293,9 +337,9 @@ export default function LectureContentPanel({
             </p>
           )}
 
-          {slides && !officeSlides && !basic && status === "completed" && (
+          {slides && !officeSlides && !askOffice && !basic && status === "completed" && (
             <p className="lecture-view__notice" role="status">
-              {t("Slide preview not available — showing slide text.")}
+              {officeChoice === "declined" ? t("Showing the slide text.") : t("Slide preview not available — showing slide text.")}
             </p>
           )}
 
@@ -321,7 +365,7 @@ export default function LectureContentPanel({
               {error.message}
             </p>
           )}
-          {status === "completed" && !officeSlides && !isImage && !content && !error && <p className="lecture-view__notice">{t("Loading content…")}</p>}
+          {status === "completed" && !officeSlides && !askOffice && !isImage && !content && !error && <p className="lecture-view__notice">{t("Loading content…")}</p>}
 
           {groups.map((group, index) => {
             const highlighted = citedActive && index === focusIndex;

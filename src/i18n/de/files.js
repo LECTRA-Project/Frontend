@@ -122,4 +122,12 @@ export default {
   "You have read {viewed} of {total} sections": "Du hast {viewed} von {total} Abschnitten gelesen",
   "Unable to load the reading progress.": "Der Lesefortschritt konnte nicht geladen werden.",
   "Unable to save the reading progress.": "Der Lesefortschritt konnte nicht gespeichert werden.",
+
+  // Before the Office viewer is used for slides (LectureContentPanel.jsx, FE-36)
+  "Slide preview": "Folienvorschau",
+  "The slide preview uses Microsoft’s Office viewer, which gets a link to this file. Without it, the slide text is shown.":
+    "Die Folienvorschau nutzt den Office-Viewer von Microsoft, der dafür einen Link zu dieser Datei erhält. Ohne ihn wird der Folientext angezeigt.",
+  "Show preview": "Vorschau anzeigen",
+  "Show slide text": "Folientext anzeigen",
+  "Showing the slide text.": "Der Folientext wird angezeigt.",
 };

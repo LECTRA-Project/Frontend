@@ -40,6 +40,12 @@
   border: 1px solid var(--border-default);
   box-sizing: border-box;
 }
+/* "Show preview" / "Show slide text" before the Office viewer is used (FE-36) */
+.lecture-view__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
 .lecture-view__notice {
   width: 100%;
   margin: 0 auto;

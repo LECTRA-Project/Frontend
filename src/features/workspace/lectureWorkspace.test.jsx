@@ -209,6 +209,7 @@ describe("lecture materials on a backend without AI processing (e.g. today's Ren
   });
 
   it("shows PowerPoint slides in the Office Online viewer beside the chat, with a download", async () => {
+    localStorage.setItem("lectra:office-viewer:v1", "allowed"); // the student agreed to the Office viewer (FE-36)
     openLecture(legacy.id);
     const viewer = await screen.findByRole("region", { name: "Lecture: Intro slides" });
     expect(within(viewer).getByRole("link", { name: "Download" })).toHaveAttribute("href", legacy.s3_url);
