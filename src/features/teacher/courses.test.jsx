@@ -61,8 +61,15 @@ describe("the teacher's courses", () => {
     unmount();
 
     api.onGet("/courses").replyOnce(500, { status: false, message: "Something went wrong. Please try again later." });
+    const user = userEvent.setup();
     renderApp("/teacher");
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
+
+    // FE-21: Try again instead of reloading the page.
+    api.onGet("/courses").replyOnce(200, ok([course()]));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Machine learning")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("makes a new course and opens it", async () => {
