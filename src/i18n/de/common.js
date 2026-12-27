@@ -51,6 +51,7 @@ export default {
   "Check your inbox and open the link in the email to choose a new password.":
     "Sieh in deinem Posteingang nach und öffne den Link in der E-Mail, um ein neues Passwort zu wählen.",
   "Send reset link": "Link zum Zurücksetzen senden",
+  "Use another email": "Andere E-Mail-Adresse verwenden",
   "Remember your password?": "Du kennst dein Passwort noch?",
   "Reset password": "Passwort zurücksetzen",
   "Reset your password": "Setze dein Passwort zurück",
