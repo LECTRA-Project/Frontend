@@ -5,6 +5,7 @@ import Brand from "../../../components/Brand.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import IconButton from "../../../components/ui/IconButton.jsx";
 import ProfileMenu from "./ProfileMenu.jsx";
+import SignOutDialog from "../../auth/SignOutDialog.jsx";
 import FeedbackDialog from "../../feedback/FeedbackDialog.jsx";
 import FeedbackPrompt from "../../feedback/FeedbackPrompt.jsx";
 import { useI18n } from "../../../i18n/i18n.js";
@@ -40,6 +41,7 @@ export default function WorkspaceHeader({ menuOpen = false, onToggleMenu = null,
   const { user } = useAuth();
   const [menuOpenProfile, setProfileOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const avatarRef = useRef(null);
   const closeMenu = useCallback(() => setProfileOpen(false), []);
   // The menu row is gone once the menu closes: the avatar is what the dialog gives the focus back to.
@@ -115,10 +117,11 @@ export default function WorkspaceHeader({ menuOpen = false, onToggleMenu = null,
           >
             {getInitials(user)}
           </button>
-          {menuOpenProfile && <ProfileMenu onClose={closeMenu} onFeedback={openFeedback} />}
+          {menuOpenProfile && <ProfileMenu onClose={closeMenu} onFeedback={openFeedback} onSignOut={() => setSignOutOpen(true)} />}
         </div>
         {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
-        <FeedbackPrompt userId={user?.id ?? null} busy={busy || isExamOpen || menuOpenProfile || feedbackOpen} />
+        {signOutOpen && <SignOutDialog onCancel={() => setSignOutOpen(false)} />}
+        <FeedbackPrompt userId={user?.id ?? null} busy={busy || isExamOpen || menuOpenProfile || feedbackOpen || signOutOpen} />
       </div>
     </header>
   );

@@ -12,8 +12,10 @@ import { getInitials, isTeacher, useAuth } from "../../auth/authContext.js";
   Props:
     onClose      closes the menu
     onFeedback   opens "Send feedback" (none: the row isn't shown)
+    onSignOut    opens "Sign out?" (keep or remove the data in this browser, FE-30); none:
+                 signs out at once
 */
-export default function ProfileMenu({ onClose, onFeedback = null }) {
+export default function ProfileMenu({ onClose, onFeedback = null, onSignOut = null }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -48,7 +50,8 @@ export default function ProfileMenu({ onClose, onFeedback = null }) {
   // (without remembering this page: signing in again opens a new chat).
   function signOut() {
     onClose();
-    logout("signed-out");
+    if (onSignOut) onSignOut();
+    else logout("signed-out");
   }
 
   return (

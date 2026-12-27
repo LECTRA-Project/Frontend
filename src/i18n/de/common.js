@@ -93,4 +93,10 @@ export default {
   Retry: "Erneut versuchen",
   "Waiting for the server…": "Warte auf den Server …",
   "You’re offline. Check your internet connection.": "Du bist offline. Prüfe deine Internetverbindung.",
+
+  // Sign out (src/features/auth/SignOutDialog.jsx)
+  "Sign out?": "Abmelden?",
+  "Your notebook, unfinished exams and other study data stay in this browser, so they are here next time. On a shared computer, remove them.":
+    "Dein Notebook, nicht abgeschlossene Prüfungen und andere Lerndaten bleiben in diesem Browser, damit sie beim nächsten Mal da sind. Entferne sie an einem gemeinsam genutzten Computer.",
+  "Remove my data and sign out": "Meine Daten entfernen und abmelden",
 };

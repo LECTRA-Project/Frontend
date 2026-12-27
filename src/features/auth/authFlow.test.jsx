@@ -731,6 +731,7 @@ describe("session", () => {
 
     await openProfileMenu(user);
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Sign out?" })).getByRole("button", { name: "Sign out" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(savedToken()).toBeNull();
@@ -739,6 +740,43 @@ describe("session", () => {
     // The workspace is closed again.
     await act(() => router.navigate("/workspace"));
     expect(router.state.location.pathname).toBe("/login");
+  });
+
+  // FE-30: the notebook and other study data stayed in the browser after signing out.
+  describe("the study data kept in this browser", () => {
+    const mine = {
+      [`lectra:notebook:v1:${TEST_USER.id}`]: "{}",
+      [`lectra:notebook-source:v1:${TEST_USER.id}`]: "l1",
+      [`lectra:exam:v1:${TEST_USER.id}:e1`]: "{}",
+      [`lectra:last-material:v1:${TEST_USER.id}`]: "{}",
+      [`lectra:chat-model:v1:${TEST_USER.id}`]: "lectra",
+    };
+    const others = { "lectra:notebook:v1:someone-else": "{}", [`lectra:language:v1:${TEST_USER.id}`]: "en", "lectra:theme:v1": "dark" };
+
+    async function signOutWith(button) {
+      backendWithUser();
+      for (const [key, value] of Object.entries({ ...mine, ...others })) localStorage.setItem(key, value);
+      saveToken(token);
+      const user = userEvent.setup();
+      const { router } = renderApp("/workspace");
+      await screen.findByRole("button", { name: "Open profile menu" });
+      await openProfileMenu(user);
+      await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+      await user.click(within(await screen.findByRole("dialog", { name: "Sign out?" })).getByRole("button", { name: button }));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    }
+
+    it("stays when signing out normally", async () => {
+      await signOutWith("Sign out");
+      for (const key of Object.keys({ ...mine, ...others })) expect(localStorage.getItem(key)).not.toBeNull();
+    });
+
+    it("is removed on request, without touching other users' data or settings", async () => {
+      await signOutWith("Remove my data and sign out");
+      for (const key of Object.keys(mine)) expect(localStorage.getItem(key)).toBeNull();
+      for (const key of Object.keys(others)) expect(localStorage.getItem(key)).not.toBeNull();
+      expect(savedToken()).toBeNull();
+    });
   });
 
   it("signing in again after signing out from a profile page opens a new chat", async () => {
@@ -750,6 +788,7 @@ describe("session", () => {
 
     await openProfileMenu(user);
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Sign out?" })).getByRole("button", { name: "Sign out" }));
     await screen.findByRole("heading", { name: "Sign in" });
 
     await fillSignIn(user, TEST_USER.email, "secret123");
