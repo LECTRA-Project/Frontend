@@ -423,7 +423,8 @@ button.project-tag--button:hover {
 }
 .projects__meta {
   font-size: 12px;
-  color: var(--text-tertiary);
+  /* Secondary, not tertiary: the tertiary grey is 2.8:1 on the card at this size (FE-13). */
+  color: var(--text-secondary);
 }
 .projects__more {
   position: absolute;
