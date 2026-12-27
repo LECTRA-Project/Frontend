@@ -30,4 +30,8 @@ export default {
     "Python wurde nicht innerhalb von {seconds} Sekunden fertig geladen. Prüfe deine Internetverbindung (Python wird vom Pyodide-CDN heruntergeladen) und versuche es erneut.",
   "This browser could not start a Python worker: {error}": "Dieser Browser konnte keinen Python-Worker starten: {error}",
   "Python could not be loaded: {error}": "Python konnte nicht geladen werden: {error}",
+
+  // While Python downloads from another site (NotebookPage.jsx, FE-36)
+  "Python is downloaded from {host}, then your code runs in this browser.":
+    "Python wird von {host} heruntergeladen, danach läuft dein Code in diesem Browser.",
 };

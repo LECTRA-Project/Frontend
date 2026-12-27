@@ -7,7 +7,7 @@ import NotebookCell from "../../notebook/components/NotebookCell.jsx";
 import NotebookToolbar from "../../notebook/components/NotebookToolbar.jsx";
 import { createCell, fileNameForTitle, newCellId, serializeNotebook } from "../../../services/notebook/ipynb.js";
 import { createCellContext, writeCellDrag } from "../../../services/notebook/cellContext.js";
-import { describeProgress } from "../../../services/python/pythonKernel.js";
+import { describeProgress, PYODIDE_INDEX_URL } from "../../../services/python/pythonKernel.js";
 import { useI18n } from "../../../i18n/i18n.js";
 import "../../notebook/notebook.css";
 
@@ -237,6 +237,10 @@ export default function NotebookPage({
   const hasCodeCells = cells.some((cell) => cell.cell_type === "code");
   const hasOutputs = cells.some((cell) => cell.outputs?.length > 0);
   const kernelUnavailable = kernelState.status === "unavailable";
+  // Python comes from another site (jsDelivr unless VITE_PYODIDE_INDEX_URL points elsewhere):
+  // say so while it downloads (FE-36).
+  const pythonHost = new URL(PYODIDE_INDEX_URL, window.location.href).host;
+  const pythonFromElsewhere = pythonHost !== window.location.host;
 
   return (
     <section className="panel center-panel notebook" aria-label={t("Notebook")}>
@@ -274,6 +278,11 @@ export default function NotebookPage({
       />
 
       <div className="notebook__body">
+        {pythonFromElsewhere && kernelState.status === "starting" && (
+          <p className="notebook__notice" role="note">
+            {t("Python is downloaded from {host}, then your code runs in this browser.", { host: pythonHost })}
+          </p>
+        )}
         {kernelUnavailable && (
           <div className="notebook__notice notebook__notice--error" role="alert">
             <span>{kernelState.error}</span>
