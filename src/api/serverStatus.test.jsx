@@ -74,6 +74,31 @@ describe("server status", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  // FE-29: without internet the banner said the server was starting, then gave up.
+  it("says the student is offline, keeps waiting, and checks again when back online", async () => {
+    let online = false;
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => online });
+    try {
+      api.onGet("/health").networkError();
+      render(<ServerStatusBanner />);
+      watchServer(apiClient);
+
+      expect(await screen.findByText("You’re offline. Check your internet connection.")).toBeInTheDocument();
+      expect(starting()).not.toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, serverStatusSettings.giveUpAfterMs + 100));
+      expect(getServerStatus()).toBe("offline"); // not "down": the server isn't the problem
+
+      api.resetHandlers();
+      api.onGet("/health").reply(200, {});
+      online = true;
+      window.dispatchEvent(new Event("online"));
+      await waitFor(() => expect(getServerStatus()).toBe("ok"));
+      expect(screen.queryByText(/You’re offline/)).not.toBeInTheDocument();
+    } finally {
+      delete navigator.onLine; // back to the browser's own value
+    }
+  });
+
   it("waits again when a request fails with 503 during use", async () => {
     api.onGet("/health").reply(200, {});
     watchServer(apiClient);

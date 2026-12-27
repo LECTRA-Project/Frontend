@@ -92,4 +92,5 @@ export default {
   "The server can't be reached right now.": "Der Server ist gerade nicht erreichbar.",
   Retry: "Erneut versuchen",
   "Waiting for the server…": "Warte auf den Server …",
+  "You’re offline. Check your internet connection.": "Du bist offline. Prüfe deine Internetverbindung.",
 };
