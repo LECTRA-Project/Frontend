@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   deleteLecture,
-  detectServerFeatures,
   listAllLectures,
   renameLecture,
   reprocessLecture,
@@ -26,9 +25,8 @@ export function useLectureLibrary({ pollInterval = POLL_INTERVAL_MS } = {}) {
   const [lectures, setLectures] = useState([]);
   const [uploads, setUploads] = useState([]); // { id, name, chatId, progress, error }
   const [loading, setLoading] = useState(true);
-  // { ai, chat } once known: whether the backend has AI processing (and the one-shot
-  // assistant), and whether it has the Lecture Chat API (saved chat sessions).
-  const [features, setFeatures] = useState(null);
+  // Whether the backend has the Lecture Chat API (saved chat sessions), once known.
+  const [chatFeature, setChatFeature] = useState(null);
   const [error, setError] = useState(null);
   const mounted = useRef(true);
 
@@ -58,10 +56,7 @@ export function useLectureLibrary({ pollInterval = POLL_INTERVAL_MS } = {}) {
   // Initial load (state is only set once the request settles, like useApi).
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([detectServerFeatures({ signal: controller.signal }), detectChat({ signal: controller.signal })]).then(
-      ([server, chat]) => setFeatures({ ...server, chat }),
-      () => {}
-    );
+    detectChat({ signal: controller.signal }).then(setChatFeature, () => {});
     listAllLectures({ signal: controller.signal }).then(
       (list) => {
         setLectures(list);
@@ -75,6 +70,20 @@ export function useLectureLibrary({ pollInterval = POLL_INTERVAL_MS } = {}) {
     );
     return () => controller.abort();
   }, []);
+
+  /*
+    { ai, chat } once known: whether the backend has AI processing (and the one-shot
+    assistant), and whether it has the Lecture Chat API. A backend without AI processing
+    sends its lectures without the processing fields, so the list already says which one
+    this is. (This used to be a request for a lecture id that can't exist, which logged a
+    404 on every page load.) With no lectures yet nothing depends on it: assume AI until
+    a lecture says otherwise.
+  */
+  const features = useMemo(() => {
+    if (chatFeature === null || loading) return null;
+    const ai = lectures.length === 0 || lectures.some((lecture) => "processing_status" in lecture);
+    return { ai, chat: chatFeature };
+  }, [chatFeature, loading, lectures]);
 
   const anyProcessing = lectures.some(isInProgress);
   useEffect(() => {
