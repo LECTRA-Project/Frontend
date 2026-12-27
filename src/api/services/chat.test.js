@@ -139,6 +139,31 @@ describe("lecture chat service", () => {
     expect(await detectChat()).toBe(false);
   });
 
+  // FE-38: one failed request (network blip, cold start, 500) turned chat off until a reload.
+  it("asks again after a failure that says nothing about chat", async () => {
+    api.onGet(BASE).networkErrorOnce();
+    api.onGet(BASE).replyOnce(500, { status: false, message: "Database unavailable" });
+    api.onGet(BASE).replyOnce(200, ok({ sessions: [], page: 1, page_size: 1, total: 0, total_pages: 0 }));
+
+    expect(await detectChat({ retryMs: [5] })).toBe(true);
+    expect(api.history.get).toHaveLength(3);
+  });
+
+  it("answers no at once for 405, and stops asking when aborted", async () => {
+    api.onGet(BASE).replyOnce(405, { detail: "Method Not Allowed" });
+    expect(await detectChat({ retryMs: [5] })).toBe(false);
+
+    api.onGet(BASE).networkError();
+    const controller = new AbortController();
+    const detecting = detectChat({ signal: controller.signal, retryMs: [50] });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    controller.abort();
+    await expect(detecting).rejects.toMatchObject({ name: "CanceledError" });
+    const asked = api.history.get.length;
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(api.history.get).toHaveLength(asked);
+  });
+
   it("asks for one page of sessions with the given size", async () => {
     api.onGet(BASE).reply((config) => {
       expect(config.params).toEqual({ page: 3, page_size: 5 });

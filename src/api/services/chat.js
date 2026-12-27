@@ -159,15 +159,38 @@ export async function listAllChatMessages(id, { signal } = {}) {
 }
 
 /*
-  Does this backend have the Lecture Chat API? One read-only request:
-  200 → yes; 404/405 → no. A 401 (expired token) or network failure counts as unknown (false).
+  Does this backend have the Lecture Chat API? A read-only request: 200 → yes; 404/405 → no.
+  Any other failure (network blip, a server still waking up, 500) says nothing about chat, so
+  it is asked again after a pause (1 s, growing to 15 s) until there is an answer or `signal`
+  aborts. One failed request used to turn chat off until a reload (FE-38).
 */
-export async function detectChat({ signal } = {}) {
-  try {
-    await listChatSessions({ page: 1, pageSize: 1, signal });
-    return true;
-  } catch (err) {
-    if (err?.name === "CanceledError") throw err;
-    return false;
+const DETECT_RETRY_MS = [1000, 2000, 4000, 8000, 15000];
+
+export async function detectChat({ signal, retryMs = DETECT_RETRY_MS } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await listChatSessions({ page: 1, pageSize: 1, signal });
+      return true;
+    } catch (err) {
+      if (err?.name === "CanceledError" || signal?.aborted) throw err;
+      if (err?.status === 404 || err?.status === 405) return false;
+    }
+    await pause(retryMs[Math.min(attempt, retryMs.length - 1)], signal);
   }
+}
+
+/* Waits `ms`, or rejects with a CanceledError when `signal` aborts first. */
+function pause(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const canceled = () => {
+      clearTimeout(timer);
+      reject(Object.assign(new Error("canceled"), { name: "CanceledError" }));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", canceled);
+      resolve();
+    }, ms);
+    if (signal?.aborted) canceled();
+    else signal?.addEventListener("abort", canceled, { once: true });
+  });
 }
