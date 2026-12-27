@@ -118,6 +118,7 @@ apiClient.interceptors.request.use((config) => {
   timeout, 5xx) is temporary and the session is kept.
 */
 let refreshing = null;
+const REFRESH_LOCK = "lectra-auth-refresh"; // Web Locks: shared by this site's tabs
 
 export function refreshSession() {
   if (refreshing) return refreshing;
@@ -131,13 +132,25 @@ export function refreshSession() {
       }),
     );
   }
-  refreshing = apiClient
-    .post("/auth/refresh", { refresh_token: refreshToken }, { skipAuth: true, skipAuthRefresh: true })
-    .then((response) => {
-      saveSession(response.data.data);
-      if (typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_REFRESHED_EVENT));
-      return response.data.data.token;
-    })
+  const accessToken = getAuthToken();
+  const renew = () => {
+    // Another tab renewed the session while this one waited for the lock: use its tokens.
+    if (getRefreshToken() !== refreshToken || getAuthToken() !== accessToken) {
+      const current = getAuthToken();
+      if (current && !isTokenExpired(current)) return current;
+    }
+    return apiClient
+      .post("/auth/refresh", { refresh_token: getRefreshToken() ?? refreshToken }, { skipAuth: true, skipAuthRefresh: true })
+      .then((response) => {
+        saveSession(response.data.data);
+        if (typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_REFRESHED_EVENT));
+        return response.data.data.token;
+      });
+  };
+  // One tab at a time (FE-31): every open tab schedules its refresh for the same moment, and
+  // the others then pick up the new tokens instead of sending the same refresh token again.
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  refreshing = Promise.resolve(locks?.request ? locks.request(REFRESH_LOCK, renew) : renew())
     .catch((error) => {
       if (error?.status === 401) expireSession();
       throw error;

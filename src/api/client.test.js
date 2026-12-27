@@ -8,6 +8,7 @@ import {
   getRefreshToken,
   getTokenExpiry,
   isTokenExpired,
+  refreshSession,
   resolveApiBaseUrl,
   setAuthToken,
   setRefreshToken,
@@ -154,6 +155,43 @@ describe("session refresh on 401", () => {
     await Promise.all([1, 2, 3].map((n) => apiClient.get(`/item/${n}`)));
 
     expect(api.history.post.filter((r) => r.url === "/auth/refresh")).toHaveLength(1);
+  });
+
+  // FE-31: every open tab refreshed at the same moment with the same refresh token.
+  describe("with other tabs (Web Locks)", () => {
+    afterEach(() => {
+      delete navigator.locks;
+    });
+
+    it("uses the tokens another tab renewed while this one waited for the lock", async () => {
+      const otherTabToken = makeToken(1800);
+      const lockNames = [];
+      navigator.locks = {
+        request: async (name, callback) => {
+          lockNames.push(name);
+          // The other tab held the lock and renewed the session first.
+          setAuthToken(otherTabToken);
+          setRefreshToken("refresh-from-other-tab");
+          return callback();
+        },
+      };
+      api.onPost("/auth/refresh").reply(200, ok({ token: "new-access", refresh_token: "refresh-2" }));
+
+      await expect(refreshSession()).resolves.toBe(otherTabToken);
+      expect(api.history.post).toHaveLength(0);
+      expect(lockNames).toEqual(["lectra-auth-refresh"]);
+      expect(getRefreshToken()).toBe("refresh-from-other-tab");
+    });
+
+    it("refreshes once under the lock when no other tab did", async () => {
+      navigator.locks = { request: async (_name, callback) => callback() };
+      api.onPost("/auth/refresh").reply(200, ok({ token: "new-access", refresh_token: "refresh-2" }));
+
+      await expect(refreshSession()).resolves.toBe("new-access");
+      expect(api.history.post).toHaveLength(1);
+      expect(JSON.parse(api.history.post[0].data)).toEqual({ refresh_token: "refresh-1" });
+      expect(getRefreshToken()).toBe("refresh-2");
+    });
   });
 
   it("signs out when the refresh token is rejected too", async () => {
