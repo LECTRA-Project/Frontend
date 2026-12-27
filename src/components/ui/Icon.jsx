@@ -125,6 +125,12 @@ const PATHS = {
     </>
   ),
   stop: <rect x="5" y="5" width="10" height="10" rx="1" />,
+  mic: (
+    <>
+      <rect x="7.5" y="2.5" width="5" height="9" rx="2.5" />
+      <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
+    </>
+  ),
   grip: (
     <>
       <circle cx="7.5" cy="5" r="1.1" />

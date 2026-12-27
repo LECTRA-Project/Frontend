@@ -117,4 +117,15 @@ export default {
   "The quoted part is sent again too.": "Der zitierte Teil wird auch erneut gesendet.",
   "Your question with the quoted part is {length} characters; the limit is {limit}. Select a shorter part or shorten the question.":
     "Deine Frage mit dem zitierten Teil hat {length} Zeichen; erlaubt sind {limit}. Wähle einen kürzeren Teil oder kürze die Frage.",
+
+  // Voice input (components/ChatComposer.jsx, useSpeechInput.js)
+  "Ask by voice": "Per Sprache fragen",
+  "Stop listening": "Zuhören beenden",
+  "Listening…": "Hört zu …",
+  "Microphone access is blocked. Allow it for this site in your browser's settings.":
+    "Der Mikrofonzugriff ist blockiert. Erlaube ihn für diese Seite in den Browser-Einstellungen.",
+  "No microphone was found.": "Es wurde kein Mikrofon gefunden.",
+  "Nothing was heard. Please try again.": "Es wurde nichts gehört. Bitte versuche es noch einmal.",
+  "Speech recognition needs an internet connection.": "Die Spracherkennung braucht eine Internetverbindung.",
+  "Speech recognition stopped. Please try again.": "Die Spracherkennung wurde beendet. Bitte versuche es noch einmal.",
 };

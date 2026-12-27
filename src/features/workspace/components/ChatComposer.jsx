@@ -7,6 +7,7 @@ import { groupOf } from "../../../services/materials/materialTypes.js";
 import ModelPicker from "./ModelPicker.jsx";
 import { cellContextLabel, lineCount } from "../../../services/notebook/cellContext.js";
 import { useI18n } from "../../../i18n/i18n.js";
+import { useSpeechInput } from "../useSpeechInput.js";
 
 const CELL_ICONS = { code: "code", markdown: "text", raw: "fileText" };
 
@@ -27,6 +28,10 @@ const CELL_ICONS = { code: "code", markdown: "text", raw: "fileText" };
   shows as a card above the input with × (onRemoveQuote), and the input gets the focus so
   the question can be typed. With a quote, Send works with an empty input too (the chat
   then asks a default question).
+
+  The microphone button (#62, only in browsers with speech recognition) fills the input with
+  what the student says, live while they speak, after any text already typed. It stops after a
+  pause, on a second click or with Escape. Nothing is sent until the student presses Send.
 
   Props:
     scope   { label, materials, onOpen(material) } for the materials chip, or null
@@ -49,11 +54,50 @@ export default function ChatComposer({
   scope = null,
   model = null,
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const dropHint = dropHintProp ?? t("Drop to add this cell to your question");
   const placeholder = placeholderProp ?? t("Ask about this chat's materials…");
   const [text, setText] = useState("");
   const inputRef = useRef(null);
+  // Voice input: the text typed before the microphone started, which the spoken words follow.
+  const typedBefore = useRef("");
+  const voice = useSpeechInput({
+    language,
+    onText: (words) => {
+      const before = typedBefore.current;
+      setText(before && words ? `${before}${/\s$/.test(before) ? "" : " "}${words}` : before || words);
+    },
+  });
+  const wasListening = useRef(false);
+
+  // When listening stops, the cursor goes to the input so the text can be checked and edited.
+  useEffect(() => {
+    if (wasListening.current && !voice.listening) {
+      const input = inputRef.current;
+      input?.focus();
+      input?.setSelectionRange(input.value.length, input.value.length);
+    }
+    wasListening.current = voice.listening;
+  }, [voice.listening]);
+
+  // Escape stops listening, wherever the focus is.
+  useEffect(() => {
+    if (!voice.listening) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") voice.stop();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [voice]);
+
+  function toggleVoice() {
+    if (voice.listening) {
+      voice.stop();
+      return;
+    }
+    typedBefore.current = text;
+    voice.start();
+  }
 
   // Grow the box with its text (CSS max-height caps it, then it scrolls).
   useLayoutEffect(() => {
@@ -71,6 +115,7 @@ export default function ChatComposer({
 
   function submit() {
     if (!canSend) return;
+    if (voice.listening) voice.stop();
     // onSend may return false to keep the text (e.g. the question is too long to send).
     if (onSend(text.trim()) !== false) setText("");
   }
@@ -161,6 +206,13 @@ export default function ChatComposer({
         </p>
       )}
 
+      {voice.error && (
+        <p className="composer__voice-error" role="alert">
+          <Icon name="alert" size={14} />
+          {voice.error}
+        </p>
+      )}
+
       <div className="composer__box">
         <label className="visually-hidden" htmlFor="composer-input">
           {t("Message to the study assistant")}
@@ -172,7 +224,10 @@ export default function ChatComposer({
           placeholder={quote ? t("Ask about the quoted part…") : placeholder}
           value={text}
           rows={2}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+            if (voice.error) voice.clearError();
+          }}
           onKeyDown={handleKeyDown}
           autoComplete="off"
           maxLength={2000}
@@ -218,6 +273,23 @@ export default function ChatComposer({
           )}
           {model && <ModelPicker model={model} disabled={attachDisabled} />}
           <span className="composer__spacer" />
+          {voice.listening && (
+            <span className="composer__listening" role="status">
+              {t("Listening…")}
+            </span>
+          )}
+          {voice.supported && (
+            <button
+              type="button"
+              className={`composer__mic ${voice.listening ? "composer__mic--listening" : ""}`}
+              aria-label={voice.listening ? t("Stop listening") : t("Ask by voice")}
+              title={voice.listening ? t("Stop listening") : t("Ask by voice")}
+              aria-pressed={voice.listening}
+              onClick={toggleVoice}
+            >
+              <Icon name="mic" />
+            </button>
+          )}
           <button type="submit" className="composer__send" aria-label={t("Send message")} disabled={!canSend}>
             <Icon name="arrowUp" />
           </button>

@@ -1795,6 +1795,62 @@ button.cf-material__open:hover {
   color: var(--text-tertiary);
 }
 
+/* Voice input (#62): the microphone beside Send, red and pulsing while it listens. */
+.composer__mic {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.composer__mic:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.composer__mic:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.composer__mic--listening,
+.composer__mic--listening:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--text-on-accent);
+  animation: composer-mic-pulse 1.4s ease-out infinite;
+}
+.composer__listening {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--danger);
+}
+.composer__voice-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--space-2);
+  font-size: 12.5px;
+  color: var(--danger);
+}
+@keyframes composer-mic-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--danger) 0%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer__mic--listening {
+    animation: none;
+  }
+}
+
 
 /* ---------- Notebook panel ---------- */
 .cf-notebook {
