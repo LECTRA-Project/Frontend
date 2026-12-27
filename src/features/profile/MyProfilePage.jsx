@@ -97,8 +97,18 @@ export default function MyProfilePage() {
             confirmPassword: "",
           },
         });
-        setStatus(t("Profile updated, but the password change failed: {error}", { error: error.message }));
+        // The form was just reset, so a field problem goes into the message itself (FE-10).
+        const reason = Object.values(error.fieldErrors ?? {})[0] ?? error.message;
+        setStatus(t("Profile updated, but the password change failed: {error}", { error: reason }));
       } else {
+        // A 422 names the fields (FE-10): show each problem at its field in the form.
+        const fields =
+          Object.keys(profileChanges).length === 0
+            ? { current_password: "currentPassword", new_password: "newPassword" }
+            : { full_name: "fullName", email: "email", current_password: "emailPassword" };
+        for (const [field, message] of Object.entries(error.fieldErrors ?? {})) {
+          if (fields[field]) setFieldError(fields[field], message);
+        }
         setStatus(error.message);
       }
     }
@@ -139,6 +149,7 @@ export default function MyProfilePage() {
                   <FormikTextField
                     label={t("Full name")}
                     name="fullName"
+                    maxLength={255}
                     onChange={clearMessages(setStatus)}
                   />
                   <FormikTextField

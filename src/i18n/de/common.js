@@ -91,4 +91,13 @@ export default {
   "The server can't be reached right now.": "Der Server ist gerade nicht erreichbar.",
   Retry: "Erneut versuchen",
   "Waiting for the server…": "Warte auf den Server …",
+
+  // Field problems the server reports (src/api/client.js, fieldErrorText)
+  "Please check the marked fields.": "Bitte prüfe die markierten Felder.",
+  "Use at most {count} characters.": "Höchstens {count} Zeichen.",
+  "Use at least {count} characters.": "Mindestens {count} Zeichen.",
+  "This field can’t be empty.": "Dieses Feld darf nicht leer sein.",
+  "This field is required.": "Dieses Feld ist erforderlich.",
+  "The password doesn’t meet the password rules.": "Das Passwort erfüllt die Passwortregeln nicht.",
+  "This value isn’t accepted.": "Dieser Wert wird nicht akzeptiert.",
 };

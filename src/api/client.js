@@ -167,14 +167,37 @@ export class ApiError extends Error {
 }
 
 /*
-  The backend answers with either { status: false, message } or FastAPI's { detail },
-  where detail is a string or a list of { loc: ["body", "<field>"], msg }.
+  A field's 422 message from the backend (Pydantic's English, e.g. "String should have at
+  most 255 characters") as a short message in the interface language. Unknown texts get a
+  general one rather than raw English.
+*/
+function fieldErrorText(raw) {
+  const text = String(raw ?? "");
+  const most = /at most (\d+) characters?/i.exec(text);
+  if (most) return t("Use at most {count} characters.", { count: Number(most[1]) });
+  const least = /at least (\d+) characters?/i.exec(text);
+  if (least) return Number(least[1]) <= 1 ? t("This field can’t be empty.") : t("Use at least {count} characters.", { count: Number(least[1]) });
+  if (/ is required$|^Field required/i.test(text)) return t("This field is required.");
+  if (/email/i.test(text)) return t("Please enter a valid email.");
+  if (/^Password must /.test(text)) return t("The password doesn’t meet the password rules.");
+  return t("This value isn’t accepted.");
+}
+
+/*
+  The backend answers with { status: false, message, data }. A 422 lists every field's
+  problem in data.errors ({ full_name: "…" }), shown at the field in the interface language
+  (FE-10), with a general message for the form. Older responses used FastAPI's { detail }:
+  a string or a list of { loc: ["body", "<field>"], msg }.
 */
 function readServerError(data) {
   const fieldErrors = {};
   let message = data?.message;
 
-  if (typeof data?.detail === "string") {
+  const errors = data?.data?.errors;
+  if (errors && typeof errors === "object" && !Array.isArray(errors) && Object.keys(errors).length > 0) {
+    for (const [field, text] of Object.entries(errors)) fieldErrors[field] = fieldErrorText(text);
+    message = t("Please check the marked fields.");
+  } else if (typeof data?.detail === "string") {
     message ||= data.detail;
   } else if (Array.isArray(data?.detail)) {
     for (const item of data.detail) {

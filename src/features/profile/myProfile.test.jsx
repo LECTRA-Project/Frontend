@@ -53,6 +53,27 @@ describe("my profile", () => {
     expect(screen.queryByText("Current password is incorrect")).not.toBeInTheDocument();
   });
 
+  // FE-10: the server's 422 showed raw English ("String should have at most 255 characters") in a banner.
+  it("shows the server's field problem at the field, in plain words, and limits the name to 255 characters", async () => {
+    api.onPatch("/users/me").reply(422, {
+      status: false,
+      message: "String should have at most 255 characters",
+      data: { errors: { full_name: "String should have at most 255 characters" } },
+    });
+    const user = userEvent.setup();
+    await openProfile();
+    const nameField = screen.getByLabelText("Full name");
+    expect(nameField).toHaveAttribute("maxlength", "255");
+    await user.clear(nameField);
+    await user.type(nameField, "Grace Hopper");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Use at most 255 characters.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Full name")).toHaveAccessibleDescription(/Use at most 255 characters\./);
+    expect(screen.getByRole("alert")).toHaveTextContent("Please check the marked fields.");
+    expect(screen.queryByText("String should have at most 255 characters")).not.toBeInTheDocument();
+  });
+
   it("leaves at once on Cancel when nothing was changed", async () => {
     const user = userEvent.setup();
     const { router } = await openProfile();

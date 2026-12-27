@@ -78,6 +78,7 @@ export default function CreateAccountPage() {
           name="fullName"
           placeholder={t("Your full name")}
           autoComplete="name"
+          maxLength={255}
           required
         />
         <FormikTextField
