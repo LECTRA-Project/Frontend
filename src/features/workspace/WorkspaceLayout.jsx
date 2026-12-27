@@ -202,6 +202,10 @@ export default function WorkspaceLayout() {
   const [panelsSwitched, setPanelsSwitched] = useState(() => loadPanelsSwitched(userKey));
   const [uploadTarget, setUploadTarget] = useState(null); // "chat" | "library" while the dialog is open
   const [notice, setNotice] = useState(null);
+  // The ?chat= of a link that couldn't be checked (no connection, server error), and a
+  // counter that "Try again" raises to check it again (FE-07).
+  const [chatLinkError, setChatLinkError] = useState(null);
+  const [chatLinkAttempt, setChatLinkAttempt] = useState(0);
   // Uploads into a new chat are tagged with a batch id ("new-chat:…"); once the chat is
   // created for them, the batch id maps to it here, so failed files stay listed in that chat.
   const [uploadChats, setUploadChats] = useState({});
@@ -390,6 +394,7 @@ export default function WorkspaceLayout() {
     if (chatAvailable !== true || appliedChat.current === urlChatId) return;
     if (urlChatId && chat.sessionsLoading) return; // checked once the chats are loaded
     appliedChat.current = urlChatId;
+    setChatLinkError(null);
     if (urlChatId === chat.activeId) return;
     setTooLong(null);
     if (!urlChatId) {
@@ -399,17 +404,27 @@ export default function WorkspaceLayout() {
     } else {
       // Not among the chats loaded so far (the menu loads them page by page): ask for it.
       const wanted = urlChatId;
-      chat.ensureSession(wanted).then((session) => {
-        if (appliedChat.current !== wanted) return; // the URL changed meanwhile
-        if (session) chat.openSession(wanted);
-        else {
-          setNotice(t("That chat isn’t in your chats."));
-          navigate(hrefFor(pagePath, { chatId: null, lectureId: urlLectureId }), { replace: true });
-        }
-      });
+      chat.ensureSession(wanted).then(
+        (session) => {
+          if (appliedChat.current !== wanted) return; // the URL changed meanwhile
+          if (session) chat.openSession(wanted);
+          else {
+            setNotice(t("That chat isn’t in your chats."));
+            navigate(hrefFor(pagePath, { chatId: null, lectureId: urlLectureId }), { replace: true });
+          }
+        },
+        // Not "not found" but no answer (offline, server error): keep the link and offer a retry.
+        () => appliedChat.current === wanted && setChatLinkError(wanted)
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chatAvailable, urlChatId, chat.sessionsLoading]);
+  }, [chatAvailable, urlChatId, chat.sessionsLoading, chatLinkAttempt]);
+
+  function retryChatLink() {
+    setChatLinkError(null);
+    appliedChat.current = undefined; // check the same ?chat= again
+    setChatLinkAttempt((value) => value + 1);
+  }
 
   // The open chat changed without the URL (created by its first question or material, or
   // deleted): put it in the URL.
@@ -1278,6 +1293,14 @@ export default function WorkspaceLayout() {
             {notice}
           </p>
         </TransientStatus>
+      )}
+      {chatLinkError && chatLinkError === urlChatId && (
+        <p className="workspace__notice workspace__notice--error" role="alert">
+          {t("That chat couldn’t be loaded. Check your connection.")}
+          <button type="button" className="workspace__notice-action" onClick={retryChatLink}>
+            {t("Try again")}
+          </button>
+        </p>
       )}
 
       <div ref={rowRef} className={`cf ${phone ? "cf--phone" : ""}`}>

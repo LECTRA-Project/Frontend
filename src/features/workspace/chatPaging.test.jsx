@@ -81,6 +81,24 @@ describe("chats in the menu, 50 at a time", () => {
     renderApp("/workspace?chat=not-mine");
     expect(await screen.findByText("That chat isn’t in your chats.")).toBeInTheDocument();
   });
+
+  // FE-07: a network error said "That chat isn't in your chats" and dropped ?chat=.
+  it("offers Try again, not 'not in your chats', when a linked chat can't be loaded", async () => {
+    const user = userEvent.setup();
+    // Registered before the backend, so the first request for the chat fails without an answer.
+    api.onGet("/student_profile/chat/sessions/s75").networkErrorOnce();
+    manyChats(80, { s75: [{ id: "q", session_id: "s75", role: "user", content: "An old question", sources: null, created_at: minutesAgo(5000) }] });
+    const { router } = renderApp("/workspace?chat=s75");
+    const error = await screen.findByRole("alert");
+    expect(error).toHaveTextContent("That chat couldn’t be loaded. Check your connection.");
+    expect(screen.queryByText("That chat isn’t in your chats.")).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe("?chat=s75");
+
+    await user.click(within(error).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Chat 75" })).toBeInTheDocument();
+    expect(screen.getByText("An old question")).toBeInTheDocument();
+    expect(screen.queryByText("That chat couldn’t be loaded. Check your connection.")).not.toBeInTheDocument();
+  });
 });
 
 describe("messages in a chat, 100 at a time", () => {

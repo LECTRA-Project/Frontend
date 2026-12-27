@@ -81,6 +81,7 @@ export default {
   // Chat hook
   "Your chats could not be loaded.": "Deine Chats konnten nicht geladen werden.",
   "This chat could not be loaded.": "Dieser Chat konnte nicht geladen werden.",
+  "That chat couldn’t be loaded. Check your connection.": "Dieser Chat konnte nicht geladen werden. Prüfe deine Verbindung.",
   "The assistant is taking longer than usual. Your answer may still arrive — open this chat again from Chats in a minute.":
     "Der Assistent braucht länger als üblich. Deine Antwort kann noch kommen – öffne diesen Chat in einer Minute erneut über Chats.",
   "The assistant could not answer right now.": "Der Assistent konnte gerade nicht antworten.",
