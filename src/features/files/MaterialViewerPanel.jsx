@@ -35,7 +35,9 @@ export default function MaterialViewerPanel({ material, onCollapse, widen = null
     return () => {
       cancelled = true;
     };
-  }, [material]);
+    // The file, not the material object: the workspace makes a new one on every update, and
+    // re-reading a large notes file each time made it sluggish (FE-27).
+  }, [material.file]);
 
   return (
     <section className="viewer" aria-label={t("Viewer: {name}", { name: material.name })}>
