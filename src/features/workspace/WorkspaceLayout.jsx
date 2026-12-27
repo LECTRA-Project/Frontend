@@ -886,9 +886,21 @@ export default function WorkspaceLayout() {
     const controller = new AbortController();
     getProject(examProjectId, { signal: controller.signal }).then(
       (found) => setExamProject(found),
-      () => !controller.signal.aborted && setExamProject({ id: examProjectId, lectures: [] })
+      (err) => {
+        if (controller.signal.aborted) return;
+        // Not one of the student's projects (FE-06): say so, and open the exam without it
+        // (no "Back to project" to a project that doesn't exist), like a bad project link.
+        if (err?.status === 404 || err?.status === 422) {
+          setNotice(t("That project isn’t in your projects."));
+          navigate("/workspace/exam", { replace: true });
+          return;
+        }
+        setExamProject({ id: examProjectId, lectures: [] });
+      }
     );
     return () => controller.abort();
+    // Only a new ?project= loads again (navigate and setNotice don't change what it means).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [examProjectId]);
   const examProjectLectures =
     examProjectId && examProject?.id === examProjectId ? (examProject.lectures ?? []).map((item) => libraryById.get(item.id) ?? item) : [];
