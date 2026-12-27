@@ -358,6 +358,7 @@ button {
 }
 .confirm__actions {
   display: flex;
+  flex-wrap: wrap; /* long labels (e.g. German) go to a second line on phones */
   justify-content: flex-end;
   gap: var(--space-2);
 }
