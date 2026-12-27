@@ -160,6 +160,7 @@ export function ConfirmActionDialog({ title, children, confirmLabel, busyLabel, 
 export function AddLecturesDialog({ inCourse, onAdd, onCancel }) {
   const { t } = useI18n();
   const [lectures, setLectures] = useState(null); // null: loading
+  const [uploadedAny, setUploadedAny] = useState(false); // for the empty text (FE-22)
   const [loadError, setLoadError] = useState(null);
   const [chosen, setChosen] = useState([]); // in the order they were ticked
   const [adding, setAdding] = useState(false);
@@ -168,7 +169,10 @@ export function AddLecturesDialog({ inCourse, onAdd, onCancel }) {
   useEffect(() => {
     const controller = new AbortController();
     listAllLectures({ signal: controller.signal })
-      .then((found) => setLectures(found.filter((lecture) => !inCourse.includes(lecture.id))))
+      .then((found) => {
+        setUploadedAny(found.length > 0);
+        setLectures(found.filter((lecture) => !inCourse.includes(lecture.id)));
+      })
       .catch((err) => {
         if (controller.signal.aborted || err?.name === "CanceledError") return;
         setLoadError(err.message || t("Your lectures could not be loaded."));
@@ -205,7 +209,7 @@ export function AddLecturesDialog({ inCourse, onAdd, onCancel }) {
           </p>
         ) : lectures.length === 0 ? (
           <p className="project__note">
-            {t("All your lectures are in this course.")}{" "}
+            {uploadedAny ? t("All your lectures are in this course.") : t("You haven’t uploaded any lectures yet.")}{" "}
             <Link to="/workspace">{t("Upload a lecture in the workspace")}</Link>
           </p>
         ) : (

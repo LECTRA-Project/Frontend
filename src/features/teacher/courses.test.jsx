@@ -208,6 +208,19 @@ describe("one course", () => {
     expect(body("post", "/courses/c1/lectures")).toEqual({ lecture_ids: ["l4", "l3"] });
   });
 
+  // FE-22: a teacher without uploads was told all their lectures were already in the course.
+  it("says so when the teacher hasn't uploaded any lectures", async () => {
+    api.onGet("/student_profile/lectures").reply(200, ok({ lectures: [], page: 1, page_size: 100, total: 0, total_pages: 1 }));
+    const user = userEvent.setup();
+    renderApp("/teacher/courses/c1");
+
+    await user.click(await screen.findByRole("button", { name: "Add lectures" }));
+    const dialog = screen.getByRole("dialog", { name: "Add lectures" });
+    expect(await within(dialog).findByText(/You haven’t uploaded any lectures yet\./)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/All your lectures are in this course/)).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Upload a lecture in the workspace" })).toBeInTheDocument();
+  });
+
   it("removes a lecture after asking", async () => {
     api.onDelete("/courses/c1/lectures/l1").reply(200, ok(course({ lectures: [{ ...LECTURES[1], position: 1 }], lecture_count: 1 })));
     const user = userEvent.setup();
