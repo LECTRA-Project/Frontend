@@ -7,14 +7,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
   records what is drawn). The browser-frame fallback is covered in PdfViewerPanel.test.js.
 */
 
-const fake = vi.hoisted(() => ({ rendered: [], textLayers: 0, destroyed: 0, fail: false }));
+const fake = vi.hoisted(() => ({ rendered: [], textLayers: 0, destroyed: 0, fail: false, hold: false }));
 
 vi.mock("./pdfDocument.js", () => {
   const page = (number) => ({
     getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale, scale, rotation: 0, rawDims: { pageWidth: 600, pageHeight: 800 } }),
     render: ({ viewport }) => {
       fake.rendered.push({ number, scale: viewport.scale });
-      return { promise: Promise.resolve(), cancel() {} };
+      if (!fake.hold) return { promise: Promise.resolve(), cancel() {} };
+      // A slow drawing: it only ends when cancelled.
+      let stop;
+      return { promise: new Promise((_, reject) => (stop = reject)), cancel: () => stop(new Error("cancelled")) };
     },
     streamTextContent: () => ({}),
   });
@@ -49,6 +52,7 @@ beforeEach(() => {
   fake.textLayers = 0;
   fake.destroyed = 0;
   fake.fail = false;
+  fake.hold = false;
   // jsdom has no canvas drawing; the fake pdf.js only needs a context object.
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({});
 });
@@ -112,6 +116,24 @@ describe("PDF viewer drawn with pdf.js", () => {
 
 describe("PDF reading progress with pdf.js", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  // FE-16: a preview scrolled past before its drawing finished stayed blank for good.
+  it("draws a page preview again when it comes back before its drawing finished", async () => {
+    const io = installFakeIntersectionObserver();
+    fake.hold = true;
+    const user = userEvent.setup();
+    render(<PdfViewerPanel material={material} onCollapse={() => {}} />);
+    await screen.findByLabelText("PDF pages");
+    await user.click(screen.getByRole("button", { name: "Show pages" }));
+    const previewsOfPage2 = () => fake.rendered.filter((item) => item.number === 2 && item.scale < 0.5).length;
+
+    io.show({ 2: 1 });
+    await waitFor(() => expect(previewsOfPage2()).toBe(1));
+    io.show({ 2: 0 }); // scrolled past: the drawing is cancelled
+    io.show({ 2: 1 });
+    await waitFor(() => expect(previewsOfPage2()).toBe(2));
+    vi.unstubAllGlobals();
+  });
 
   it("reports every page at least half on screen while scrolling", async () => {
     const io = installFakeIntersectionObserver();
