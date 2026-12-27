@@ -1293,7 +1293,8 @@ export default function WorkspaceLayout() {
           onDismissUpload={library.dismissUpload}
           sessions={chat.sessions}
           activeId={chat.activeId}
-          sessionsLoading={chatAvailable === null || chat.sessionsLoading}
+          /* Without chat the list never loads, so it isn't "loading" (FE-14). */
+          sessionsLoading={chatAvailable === null || (chatAvailable === true && chat.sessionsLoading)}
           sessionsError={chat.sessionsError}
           onOpenChat={openChat}
           onReloadChats={() => chat.reloadSessions()}
