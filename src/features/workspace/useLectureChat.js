@@ -295,7 +295,7 @@ export function useLectureChat({ enabled }) {
     is shown in the chat).
   */
   const send = useCallback(
-    async ({ question, content, extras = [], model, exam }) => {
+    async ({ question, content, extras = [], model, exam, lectureId }) => {
       const pendingId = crypto.randomUUID();
       let sessionId = activeRef.current;
       let key = sessionId ?? NEW;
@@ -317,7 +317,7 @@ export function useLectureChat({ enabled }) {
           key = sessionId;
           if (activeRef.current === null) select(created.id);
         }
-        const result = await sendChatMessage(sessionId, content, { model, ...exam });
+        const result = await sendChatMessage(sessionId, content, { model, lectureId, ...exam });
         putSession(result.session, { toTop: true });
         if (activeRef.current === sessionId) {
           setMessages((list) => [
@@ -362,7 +362,7 @@ export function useLectureChat({ enabled }) {
               id: crypto.randomUUID(),
               role: "system",
               content: message,
-              retry: timedOut ? undefined : { questionId: pendingId, payload: { question, content, extras, model, exam } },
+              retry: timedOut ? undefined : { questionId: pendingId, payload: { question, content, extras, model, exam, lectureId } },
             },
           ]);
         }

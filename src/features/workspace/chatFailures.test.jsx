@@ -128,3 +128,28 @@ describe("uploads into a new chat (#4)", () => {
     expect(within(menu()).getByText("qa3-broken.pdf")).toBeInTheDocument();
   });
 });
+
+// FE-25: the material open beside the chat was never sent, so the backend had to guess it.
+describe("the material open beside the chat", () => {
+  const sentBodies = () =>
+    api.history.post.filter((request) => /\/chat\/sessions\/s-hunt\/messages$/.test(request.url)).map((request) => JSON.parse(request.data));
+
+  it("is sent with the question when it is one of the chat's", async () => {
+    const user = userEvent.setup();
+    renderApp(`/workspace?chat=s-hunt&lecture=${KI02.id}`);
+    await screen.findByRole("heading", { level: 1, name: "Hunt's algorithm" });
+    await user.type(input(), "What is on this page?{Enter}");
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({ content: "What is on this page?", lecture_id: KI02.id });
+  });
+
+  it("is not sent without an open material", async () => {
+    const user = await openWorkspace();
+    await openChat(user, "Hunt's algorithm");
+    await user.type(input(), "And Gini?{Enter}");
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).not.toHaveProperty("lecture_id");
+  });
+});

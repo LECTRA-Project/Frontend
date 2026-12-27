@@ -111,10 +111,13 @@ export async function deleteChatSession(id) {
   Asks a question. Returns { question, answer, session } (both messages are saved).
   `model` is an id from GET /users/me/models; without it (or "lectra") Lectra answers.
   A student's own model has no fallback: when it fails, the error says why.
+  `lectureId`: the material open beside the chat (it must be one of the chat's, else 404), so
+  the backend knows which one the student is looking at (FE-25).
 */
-export async function sendChatMessage(id, content, { signal, model, examId, taskId } = {}) {
+export async function sendChatMessage(id, content, { signal, model, examId, taskId, lectureId } = {}) {
   const body = { content };
   if (model && model !== "lectra") body.model = model;
+  if (lectureId) body.lecture_id = lectureId;
   // A question about an answer of a submitted exam: the backend then knows the question,
   // the student's answer and the grading. Both or neither.
   if (examId && taskId) {

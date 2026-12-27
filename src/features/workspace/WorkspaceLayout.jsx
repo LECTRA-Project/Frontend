@@ -262,6 +262,8 @@ export default function WorkspaceLayout() {
   const chatLectures = (session?.lectures ?? []).map((item) => libraryById.get(item.id) ?? item);
   const chatMaterials = chatLectures.map(toMaterial);
   const chatIds = new Set(chatLectures.map((item) => item.id));
+  // The material open beside the chat, sent with a question when it is one of the chat's (FE-25).
+  const openChatLectureId = () => (urlLectureId && chatIds.has(urlLectureId) ? urlLectureId : undefined);
   const addable = library.lectures.filter((item) => !chatIds.has(item.id)).map(toMaterial);
   const findLecture = (id) => libraryById.get(id) ?? chatLectures.find((item) => item.id === id) ?? null;
   const materialType = (id) => {
@@ -755,7 +757,7 @@ export default function WorkspaceLayout() {
     // The question shown is the full message: the chat shows the added cells as code cards
     // (parseNotebookContext), the same way it shows them when the chat is opened again.
     const inProject = Boolean(session?.project);
-    chat.send({ question: content, content, model: chatModel.selected.id }).then((ok) => {
+    chat.send({ question: content, content, model: chatModel.selected.id, lectureId: openChatLectureId() }).then((ok) => {
       // Clear the sent cells only once answered; on failure they stay in the draft.
       if (ok) setCellContext((list) => list.filter((item) => !cells.some((cell) => cell.id === item.id)));
       // The same for the quote (unless another part was chosen meanwhile).
@@ -909,7 +911,7 @@ export default function WorkspaceLayout() {
       return false;
     }
     setTooLong(null);
-    chat.send({ question: content, content, model: chatModel.selected.id });
+    chat.send({ question: content, content, model: chatModel.selected.id, lectureId: openChatLectureId() });
     return true;
   }
 
