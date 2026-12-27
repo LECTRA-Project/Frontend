@@ -178,6 +178,28 @@ describe("reset password", () => {
     );
   });
 
+  // FE-37: a session still open in the browser sent /login on to the workspace, so the
+  // confirmation never showed and the (possibly other) account stayed signed in.
+  it("signs out an open session after a reset and shows the confirmation", async () => {
+    backendWithUser();
+    saveToken(token);
+    api.onPost("/auth/reset-password").reply(200, ok(null, "Password has been reset successfully"));
+    const user = userEvent.setup();
+    const { router } = renderApp("/reset-password?token=reset-token");
+    await screen.findByRole("heading", { name: "Reset your password" });
+    await waitFor(() => expect(api.history.get.some((request) => request.url === "/users/me")).toBe(true));
+
+    await user.type(screen.getByLabelText("New password"), "StrongerPass1!");
+    await user.type(screen.getByLabelText("Confirm password"), "StrongerPass1!");
+    await user.click(screen.getByRole("button", { name: "Reset password" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Your password has been reset. Please sign in with your new password."
+    );
+    expect(router.state.location.pathname).toBe("/login");
+    expect(savedToken()).toBeNull();
+  });
+
   it("validates matching passwords before sending a reset request", async () => {
     const user = userEvent.setup();
     renderApp("/reset-password?token=reset-token");
