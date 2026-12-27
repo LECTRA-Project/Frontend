@@ -3,6 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 
 import Icon from "../../../components/ui/Icon.jsx";
 import Modal from "../../../components/ui/Modal.jsx";
+import ContinueSection from "../components/ContinueSection.jsx";
 import ChatComposer from "../components/ChatComposer.jsx";
 import AskAboutSelection from "../components/AskAboutSelection.jsx";
 import useDocumentTitle from "../../../components/useDocumentTitle.js";
@@ -103,6 +104,7 @@ export function ChatView({
   quote = null,
   onAskAbout = null,
   onRemoveQuote = () => {},
+  continueSection = null,
 }) {
   const { t } = useI18n();
   const [nativeDragOver, setNativeDragOver] = useState(false);
@@ -269,6 +271,8 @@ export function ChatView({
                   )}
             </p>
             <span className="chat__empty-status">{status}</span>
+            {/* A new chat (where sign-in lands): one click back to the last chat, exam or lecture. */}
+            {!session && continueSection && <ContinueSection {...continueSection} />}
           </div>
         ) : (
           <ol className="chat__thread" ref={threadRef} aria-label={t("Messages")} aria-live="polite">
