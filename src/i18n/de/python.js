@@ -30,4 +30,13 @@ export default {
     "Python wurde nicht innerhalb von {seconds} Sekunden fertig geladen. Prüfe deine Internetverbindung (Python wird vom Pyodide-CDN heruntergeladen) und versuche es erneut.",
   "This browser could not start a Python worker: {error}": "Dieser Browser konnte keinen Python-Worker starten: {error}",
   "Python could not be loaded: {error}": "Python konnte nicht geladen werden: {error}",
+
+  // A cell that was stopped or crashed (pythonKernel.js)
+  "The cell ran longer than {seconds} seconds and was stopped.": "Die Zelle lief länger als {seconds} Sekunden und wurde gestoppt.",
+  "The cell was stopped.": "Die Zelle wurde gestoppt.",
+  "Python had to be restarted to stop it, so all variables were cleared.":
+    "Python musste dafür neu gestartet werden, daher wurden alle Variablen gelöscht.",
+  "The cell ran longer than {seconds} seconds and was interrupted.": "Die Zelle lief länger als {seconds} Sekunden und wurde unterbrochen.",
+  "Python crashed ({reason}). It has been restarted, so all variables were cleared.":
+    "Python ist abgestürzt ({reason}). Es wurde neu gestartet, daher wurden alle Variablen gelöscht.",
 };

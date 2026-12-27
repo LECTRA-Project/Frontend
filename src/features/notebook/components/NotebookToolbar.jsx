@@ -78,7 +78,7 @@ export default function NotebookToolbar({
               if (event.target.value.trim()) onRename(event.target.value);
             }}
             onBlur={() => {
-              if (!shownTitle.trim()) onRename("Untitled notebook");
+              if (!shownTitle.trim()) onRename(t("Untitled notebook"));
               setDraftTitle(null);
             }}
           />

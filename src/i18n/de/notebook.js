@@ -114,4 +114,8 @@ export default {
   "Browser storage is full (large outputs such as images take a lot of space). Clear some outputs or download the notebook as .ipynb.":
     "Der Browserspeicher ist voll (große Ausgaben wie Bilder brauchen viel Platz). Lösche einige Ausgaben oder lade das Notebook als .ipynb herunter.",
   "The browser refused to save the notebook ({error}).": "Der Browser hat das Speichern des Notebooks verweigert ({error}).",
+
+  // Default notebook name (ipynb.js, NotebookToolbar.jsx) and the diagram label (diagrams.js)
+  "Untitled notebook": "Unbenanntes Notebook",
+  Diagram: "Diagramm",
 };

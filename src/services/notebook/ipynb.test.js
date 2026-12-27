@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { setCurrentLanguage } from "../../i18n/i18n.js";
 
 import { fileNameForTitle, notebookToIpynb, parseIpynb, serializeNotebook, titleFromFileName } from "./ipynb.js";
 
@@ -102,5 +104,16 @@ describe("file names", () => {
     expect(titleFromFileName(".ipynb")).toBe("Untitled notebook");
     expect(fileNameForTitle('a/b:c?"')).toBe("a-b-c-.ipynb");
     expect(fileNameForTitle("  ")).toBe("notebook.ipynb");
+  });
+});
+
+// FE-11: a new or unnamed notebook was called "Untitled notebook" in German too.
+describe("default notebook name", () => {
+  afterEach(() => setCurrentLanguage("en"));
+
+  it("is in the interface language", () => {
+    setCurrentLanguage("de");
+    expect(titleFromFileName(".ipynb")).toBe("Unbenanntes Notebook");
+    expect(parseIpynb(JSON.stringify({ cells: [], metadata: {}, nbformat: 4, nbformat_minor: 5 })).title).toBe("Unbenanntes Notebook");
   });
 });

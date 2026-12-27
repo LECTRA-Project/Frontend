@@ -272,12 +272,12 @@ export class PythonKernel {
 
     const what =
       execution.stopReason === "timeout"
-        ? `The cell ran longer than ${Math.round(this.executionTimeoutMs / 1000)} seconds and was stopped.`
-        : "The cell was stopped.";
+        ? t("The cell ran longer than {seconds} seconds and was stopped.", { seconds: Math.round(this.executionTimeoutMs / 1000) })
+        : t("The cell was stopped.");
     execution.onOutput({
       output_type: "error",
       ename: execution.stopReason === "timeout" ? "TimeoutError" : "KeyboardInterrupt",
-      evalue: `${what} Python had to be restarted to stop it, so all variables were cleared.`,
+      evalue: `${what} ${t("Python had to be restarted to stop it, so all variables were cleared.")}`,
       traceback: [],
     });
     execution.resolve({ status: "error", executionCount: execution.executionCount });
@@ -339,7 +339,7 @@ export class PythonKernel {
           let { error } = message;
           if (execution.stopReason === "timeout" && error.ename === "KeyboardInterrupt") {
             const seconds = Math.round(this.executionTimeoutMs / 1000);
-            error = { ...error, ename: "TimeoutError", evalue: `The cell ran longer than ${seconds} seconds and was interrupted.` };
+            error = { ...error, ename: "TimeoutError", evalue: t("The cell ran longer than {seconds} seconds and was interrupted.", { seconds }) };
           }
           execution.onOutput({ output_type: "error", ...error });
         }
@@ -372,7 +372,7 @@ export class PythonKernel {
       execution.onOutput({
         output_type: "error",
         ename: "KernelError",
-        evalue: `Python crashed (${reason}). It has been restarted, so all variables were cleared.`,
+        evalue: t("Python crashed ({reason}). It has been restarted, so all variables were cleared.", { reason }),
         traceback: [],
       });
       execution.resolve({ status: "error", executionCount: execution.executionCount });
