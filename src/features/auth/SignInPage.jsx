@@ -7,6 +7,7 @@ import Button from "../../components/ui/Button.jsx";
 import FormikTextField from "../../components/ui/FormikTextField.jsx";
 import TransientStatus from "../../components/ui/TransientStatus.jsx";
 import useDocumentTitle from "../../components/useDocumentTitle.js";
+import { useServerStatus } from "../../api/serverStatus.js";
 import { useI18n } from "../../i18n/i18n.js";
 import { useAuth } from "./authContext.js";
 import LanguageSwitch from "./LanguageSwitch.jsx";
@@ -25,6 +26,8 @@ export default function SignInPage() {
   const navigate = useNavigate();
   const [formError, setFormError] = useState("");
   const { t } = useI18n();
+  // While the backend wakes up, the button waits instead of sending a request that times out.
+  const serverWaking = useServerStatus() === "waking";
   useDocumentTitle(t("Sign in"));
 
   return (
@@ -104,8 +107,8 @@ export default function SignInPage() {
           <Link to="/forget-password">{t("Forgot password?")}</Link>
         </p>
 
-        <Button type="submit" variant="primary" fullWidth className="auth-card__submit" disabled={isSubmitting}>
-          {isSubmitting ? t("Signing in…") : t("Sign in")}
+        <Button type="submit" variant="primary" fullWidth className="auth-card__submit" disabled={isSubmitting || serverWaking}>
+          {isSubmitting ? t("Signing in…") : serverWaking ? t("Waiting for the server…") : t("Sign in")}
         </Button>
 
         <p className="auth-card__switch">

@@ -1,0 +1,67 @@
+/* ServerStatusBanner: floats at the top centre of every page. */
+.server-status {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  box-shadow: var(--shadow-pop);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  transform: translateX(-50%);
+}
+
+.server-status--down {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger-strong);
+}
+
+.server-status__spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: server-status-spin 0.8s linear infinite;
+}
+
+.server-status__retry {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.server-status__retry:hover {
+  background: var(--bg-surface);
+}
+.server-status__retry:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@keyframes server-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .server-status__spinner {
+    animation-duration: 2.4s;
+  }
+}
