@@ -192,6 +192,17 @@ apiClient.interceptors.response.use(
   async (error) => {
     if (axios.isCancel(error)) return Promise.reject(error);
 
+    // A file download (responseType "blob") gets its JSON error as a Blob too: read it, so
+    // the server's message is shown rather than a generic one (FE-24).
+    const body = error.response?.data;
+    if (typeof Blob !== "undefined" && body instanceof Blob && /json/i.test(body.type)) {
+      try {
+        error.response.data = JSON.parse(await body.text());
+      } catch {
+        // not JSON after all: keep the Blob
+      }
+    }
+
     const status = error.response?.status ?? null;
     const config = error.config;
 

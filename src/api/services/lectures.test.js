@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, setAuthToken } from "../client.js";
 import {
   deleteLecture,
+  fetchLectureFile,
   getLectureContent,
   getReadingProgress,
   listAllLectures,
@@ -46,6 +47,16 @@ describe("lectures service", () => {
       return [200, ok({ lectures: [lecture(`p${page}`)], total: 2, total_pages: 2, page })];
     });
     expect((await listAllLectures()).map((item) => item.id)).toEqual(["p1", "p2"]);
+  });
+
+  // FE-24: a failed download's JSON error arrives as a Blob; its message was lost.
+  it("shows the server's message when a file download fails", async () => {
+    api.onGet("/student_profile/lectures/l1/file").reply(404, new Blob([JSON.stringify({ detail: "File not found" })], { type: "application/json" }));
+
+    const error = await fetchLectureFile("l1").catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(404);
+    expect(error.message).toBe("File not found");
   });
 
   // FE-23: only the first page (1000 sections) of a long lecture was shown.
