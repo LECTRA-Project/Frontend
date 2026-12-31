@@ -24,6 +24,21 @@ describe("renderMarkdown", () => {
     expect(html).not.toMatch(/<script|onerror|href="javascript:/);
     expect(html).toContain("<img");
   });
+
+  // FE-03: a Markdown cell turned "$5 and $10" into a formula.
+  it("keeps prices as text and still renders real math", () => {
+    const prices = renderMarkdown("It costs $5 and $10 later");
+    expect(prices).not.toContain("katex");
+    expect(prices).toContain("It costs $5 and $10 later");
+    expect(renderMarkdown("Then $x^2$ holds.")).toContain('class="katex"');
+    expect(renderMarkdown("$$\\sum_i p_i^2$$")).toContain("katex-display");
+  });
+
+  // FE-02: \( \) and \[ \] in notes too.
+  it("renders \\( \\) and \\[ \\] math", () => {
+    expect(renderMarkdown("Area: \\(\\pi r^2\\)")).toContain('class="katex"');
+    expect(renderMarkdown("\\[\\sum_i p_i^2\\]")).toContain("katex-display");
+  });
 });
 
 describe("sanitizeHtml", () => {
@@ -72,6 +87,31 @@ describe("renderAnswerMarkdown (chat answers)", () => {
     const html = renderAnswerMarkdown("Pay $5 and $10. Then $x^2$ holds, and $$a+b$$ too.");
     expect(formulas(html)).toBe(2);
     expect(html).toContain("Pay $5 and $10.");
+  });
+
+  // FE-02: answers often use LaTeX's own delimiters; Markdown showed them as "(x^2)".
+  it("renders \\( \\) inline and \\[ \\] display math", () => {
+    const html = renderAnswerMarkdown("Gini is \\(G = 1 - \\sum_i p_i^2\\), where \\(p_i\\) is a share.");
+    expect(formulas(html)).toBe(2);
+    expect(html).not.toContain("(G = 1");
+    expect(renderAnswerMarkdown("Entropy:\n\n\\[\nH = -\\sum_i p_i \\log_2 p_i\n\\]")).toContain("katex-display");
+    expect(renderAnswerMarkdown("inline \\[x^2\\] too")).toContain("katex-display");
+  });
+
+  it("leaves \\( \\) in code, unclosed delimiters and empty ones as text", () => {
+    const code = renderAnswerMarkdown("Use `\\(x\\)` here.\n\n```latex\n\\[ y \\]\n```");
+    expect(code).not.toContain("katex");
+    expect(code).toContain("\\(x\\)");
+    expect(code).toContain("\\[ y \\]");
+    // An answer still being typed: the formula isn't closed yet.
+    expect(renderAnswerMarkdown("Gini is \\(G = 1 - \\sum")).not.toContain("katex");
+    expect(renderAnswerMarkdown("empty \\( \\) here")).not.toContain("katex");
+  });
+
+  it("keeps the TeX of \\( \\) math as data-tex", () => {
+    const box = document.createElement("div");
+    box.innerHTML = renderAnswerMarkdown("see \\(p_i^2\\)");
+    expect(box.querySelector(".katex").dataset.tex).toBe("p_i^2");
   });
 });
 
