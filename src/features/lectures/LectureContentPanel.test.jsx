@@ -124,6 +124,7 @@ describe("reading progress in the content viewer", () => {
   });
 
   it("neither tracks nor labels slides shown in the Office viewer", async () => {
+    localStorage.setItem("lectra:office-viewer:v1", "allowed"); // the student agreed to the Office viewer (FE-36)
     const onVisiblePages = vi.fn();
     render(
       <LectureContentPanel
@@ -140,6 +141,7 @@ describe("reading progress in the content viewer", () => {
   });
 
   it("opens a cited slide in the Office viewer at that slide, with the banner", async () => {
+    localStorage.setItem("lectra:office-viewer:v1", "allowed"); // the student agreed to the Office viewer (FE-36)
     render(
       <LectureContentPanel
         lecture={{ ...DECK, s3_url: "https://bucket.s3.amazonaws.com/game.pptx" }}
@@ -156,6 +158,37 @@ describe("reading progress in the content viewer", () => {
     );
     expect(within(view).getByText("Opened from a source in the answer: slide 3")).toBeInTheDocument();
     expect(getLectureContent).not.toHaveBeenCalled();
+  });
+
+  // FE-36: the Office viewer got the file's link without the student knowing.
+  it("asks before the Office viewer gets the file's link, and shows the slide text if declined", async () => {
+    const deck = { ...DECK, s3_url: "https://bucket.s3.amazonaws.com/game.pptx" };
+    const { unmount } = render(<LectureContentPanel lecture={deck} onClose={() => {}} onRetry={() => {}} />);
+    const view = screen.getByRole("region", { name: "Lecture: Game playing" });
+    const choice = within(view).getByRole("group", { name: "Slide preview" });
+    expect(choice).toHaveTextContent("Microsoft’s Office viewer");
+    expect(within(view).queryByTitle("Slides: Game playing")).not.toBeInTheDocument();
+    expect(getLectureContent).not.toHaveBeenCalled();
+
+    fireEvent.click(within(choice).getByRole("button", { name: "Show slide text" }));
+    expect(await within(view).findByText("Slide 3 text")).toBeInTheDocument();
+    expect(within(view).getByText("Showing the slide text.")).toBeInTheDocument();
+    expect(within(view).queryByTitle("Slides: Game playing")).not.toBeInTheDocument();
+    expect(localStorage.getItem("lectra:office-viewer:v1")).toBeNull(); // asked again next time
+    unmount();
+  });
+
+  it("shows the Office preview once allowed, and remembers it", async () => {
+    const deck = { ...DECK, s3_url: "https://bucket.s3.amazonaws.com/game.pptx" };
+    const { unmount } = render(<LectureContentPanel lecture={deck} onClose={() => {}} onRetry={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show preview" }));
+    expect(screen.getByTitle("Slides: Game playing")).toHaveAttribute("src", expect.stringContaining("view.officeapps.live.com"));
+    expect(getLectureContent).not.toHaveBeenCalled();
+    unmount();
+
+    render(<LectureContentPanel lecture={deck} onClose={() => {}} onRetry={() => {}} />);
+    expect(screen.getByTitle("Slides: Game playing")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Slide preview" })).not.toBeInTheDocument();
   });
 
   it("without a slide preview, shows the slide text with a notice and keeps the cited slide in the toolbar", async () => {

@@ -128,3 +128,51 @@ describe("uploads into a new chat (#4)", () => {
     expect(within(menu()).getByText("qa3-broken.pdf")).toBeInTheDocument();
   });
 });
+
+// FE-25: the material open beside the chat was never sent, so the backend had to guess it.
+describe("the material open beside the chat", () => {
+  const sentBodies = () =>
+    api.history.post.filter((request) => /\/chat\/sessions\/s-hunt\/messages$/.test(request.url)).map((request) => JSON.parse(request.data));
+
+  it("is sent with the question when it is one of the chat's", async () => {
+    const user = userEvent.setup();
+    renderApp(`/workspace?chat=s-hunt&lecture=${KI02.id}`);
+    await screen.findByRole("heading", { level: 1, name: "Hunt's algorithm" });
+    await user.type(input(), "What is on this page?{Enter}");
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({ content: "What is on this page?", lecture_id: KI02.id });
+  });
+
+  it("is not sent without an open material", async () => {
+    const user = await openWorkspace();
+    await openChat(user, "Hunt's algorithm");
+    await user.type(input(), "And Gini?{Enter}");
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).not.toHaveProperty("lecture_id");
+  });
+});
+
+// FE-26: a question asked while the chat was still loading vanished when the (older) load arrived.
+describe("a question asked while the chat loads", () => {
+  it("stays when the load finishes after it", async () => {
+    let releaseLoad;
+    api.onGet(/\/chat\/sessions\/s-hunt\/messages$/).replyOnce(() => new Promise((resolve) => (releaseLoad = resolve)));
+    api.handlers.unshift(api.handlers.pop()); // checked before the fake backend's handler
+    const user = await openWorkspace();
+    await user.click(within(menu()).getByRole("button", { name: "Hunt's algorithm" }));
+    await waitFor(() => expect(releaseLoad).toBeDefined());
+
+    await user.type(input(), "Asked while loading{Enter}");
+    await waitFor(() =>
+      expect(api.history.post.some((request) => /\/chat\/sessions\/s-hunt\/messages$/.test(request.url))).toBe(true)
+    );
+    await settle();
+    releaseLoad([200, { status: true, message: "ok", data: { messages: [], page: 1, page_size: 50, total: 0, total_pages: 1 } }]);
+    await settle();
+
+    expect(screen.getByText("Asked while loading")).toBeInTheDocument();
+    expect(backend.messages["s-hunt"]).toHaveLength(2); // asked and answered once
+  });
+});

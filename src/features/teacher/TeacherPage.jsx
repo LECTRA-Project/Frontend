@@ -25,6 +25,7 @@ export default function TeacherPage() {
   const navigate = useNavigate();
   const [courses, setCourses] = useState(null); // null: loading
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0); // "Try again" after a failed load (FE-21)
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -42,7 +43,7 @@ export default function TeacherPage() {
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   const newCourseButton = (
     <Button variant="primary" size="sm" icon="plus" onClick={() => setCreating(true)}>
@@ -61,6 +62,18 @@ export default function TeacherPage() {
         <p className="project__error" role="alert">
           {error}
         </p>
+      )}
+      {error && !courses && (
+        <Button
+          size="sm"
+          icon="refresh"
+          onClick={() => {
+            setError(null);
+            setAttempt((value) => value + 1);
+          }}
+        >
+          {t("Try again")}
+        </Button>
       )}
       {!courses ? (
         !error && (

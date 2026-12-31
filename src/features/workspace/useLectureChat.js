@@ -216,7 +216,11 @@ export function useLectureChat({ enabled }) {
           }
         }
         if (controller.signal.aborted) return;
-        setMessages(list.map((message) => ({ ...message, extras: [] })));
+        // The list was emptied when loading started: what is in it now was asked or answered
+        // meanwhile. It stays (after the loaded messages) unless the load already has it (FE-26).
+        const loaded = list.map((message) => ({ ...message, extras: [] }));
+        const loadedIds = new Set(loaded.map((message) => message.id));
+        setMessages((current) => [...loaded, ...current.filter((message) => !loadedIds.has(message.id))]);
         setOlderPage(older);
       } catch (err) {
         if (controller.signal.aborted || err?.name === "CanceledError") return;
@@ -297,7 +301,7 @@ export function useLectureChat({ enabled }) {
     is shown in the chat).
   */
   const send = useCallback(
-    async ({ question, content, extras = [], model, exam }) => {
+    async ({ question, content, extras = [], model, exam, lectureId }) => {
       const pendingId = crypto.randomUUID();
       let sessionId = activeRef.current;
       let key = sessionId ?? NEW;
@@ -319,7 +323,7 @@ export function useLectureChat({ enabled }) {
           key = sessionId;
           if (activeRef.current === null) select(created.id);
         }
-        const result = await sendChatMessage(sessionId, content, { model, ...exam });
+        const result = await sendChatMessage(sessionId, content, { model, lectureId, ...exam });
         putSession(result.session, { toTop: true });
         if (activeRef.current === sessionId) {
           setMessages((list) => [
@@ -364,7 +368,7 @@ export function useLectureChat({ enabled }) {
               id: crypto.randomUUID(),
               role: "system",
               content: message,
-              retry: timedOut ? undefined : { questionId: pendingId, payload: { question, content, extras, model, exam } },
+              retry: timedOut ? undefined : { questionId: pendingId, payload: { question, content, extras, model, exam, lectureId } },
             },
           ]);
         }

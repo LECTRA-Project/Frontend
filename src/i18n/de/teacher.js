@@ -32,6 +32,7 @@ export default {
   "Loading your lectures…": "Deine Vorlesungen werden geladen …",
   "Your lectures could not be loaded.": "Deine Vorlesungen konnten nicht geladen werden.",
   "All your lectures are in this course.": "Alle deine Vorlesungen sind schon in diesem Kurs.",
+  "You haven’t uploaded any lectures yet.": "Du hast noch keine Vorlesungen hochgeladen.",
   "Upload a lecture in the workspace": "Lade eine Vorlesung im Arbeitsbereich hoch",
   "Your lectures": "Deine Vorlesungen",
   "Adding…": "Wird hinzugefügt …",

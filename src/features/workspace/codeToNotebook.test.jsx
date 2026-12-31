@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCell, createNotebook } from "../../services/notebook/ipynb.js";
 import { loadNotebook, saveNotebook } from "../../services/notebook/notebookStorage.js";
@@ -197,5 +197,32 @@ describe("Open in notebook on code blocks in answers", () => {
     await user.click(within(block(SPECIAL)).getByRole("button", { name: "Copy code" }));
     expect(await navigator.clipboard.readText()).toBe(SPECIAL);
     await waitFor(() => expect(within(block(SPECIAL)).getByRole("button", { name: "Copy code" })).toHaveTextContent("Copied"));
+  });
+});
+
+// FE-36: Python is downloaded from cdn.jsdelivr.net without the student being told.
+describe("the notebook while Python loads", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says where Python is downloaded from", async () => {
+    // A worker that never answers: Python stays "loading" (jsdom has no Worker).
+    vi.stubGlobal(
+      "Worker",
+      class {
+        postMessage() {}
+        terminate() {}
+        addEventListener() {}
+        removeEventListener() {}
+      }
+    );
+    const user = userEvent.setup();
+    renderApp("/workspace");
+    await user.click(await screen.findByRole("button", { name: /^Notebook/ }));
+    const panel = await waitFor(() => {
+      const found = notebookPanel();
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(await within(panel).findByText("Python is downloaded from cdn.jsdelivr.net, then your code runs in this browser.")).toBeInTheDocument();
   });
 });

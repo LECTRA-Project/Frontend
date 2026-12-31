@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, setAuthToken } from "../client.js";
 import {
   deleteLecture,
+  fetchLectureFile,
+  getLectureContent,
   getReadingProgress,
   listAllLectures,
   listLectures,
@@ -45,6 +47,31 @@ describe("lectures service", () => {
       return [200, ok({ lectures: [lecture(`p${page}`)], total: 2, total_pages: 2, page })];
     });
     expect((await listAllLectures()).map((item) => item.id)).toEqual(["p1", "p2"]);
+  });
+
+  // FE-24: a failed download's JSON error arrives as a Blob; its message was lost.
+  it("shows the server's message when a file download fails", async () => {
+    api.onGet("/student_profile/lectures/l1/file").reply(404, new Blob([JSON.stringify({ detail: "File not found" })], { type: "application/json" }));
+
+    const error = await fetchLectureFile("l1").catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(404);
+    expect(error.message).toBe("File not found");
+  });
+
+  // FE-23: only the first page (1000 sections) of a long lecture was shown.
+  it("loads every page of a lecture's content", async () => {
+    api.onGet("/student_profile/lectures/l1/content").reply((config) => {
+      const { page, page_size: pageSize } = config.params;
+      const section = (n) => ({ source_number: n, source_type: "cell", location: `Cell ${n}`, text: `cell ${n}` });
+      const sections = page === 1 ? [section(1), section(2)] : page === 2 ? [section(3)] : [];
+      return [200, ok({ sections, page, page_size: pageSize, total: 3, total_pages: 2 })];
+    });
+
+    const content = await getLectureContent("l1", { pageSize: 2 });
+    expect(content.sections.map((item) => item.source_number)).toEqual([1, 2, 3]);
+    expect(content.total).toBe(3);
+    expect(api.history.get.map((request) => request.params.page)).toEqual([1, 2]);
   });
 
   it("uploads multipart form data with only the title and the file", async () => {

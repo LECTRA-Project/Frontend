@@ -19,6 +19,15 @@ export default function ServerStatusBanner() {
     );
   }
 
+  // No internet connection: not the server starting (FE-29).
+  if (status === "offline") {
+    return (
+      <div className="server-status server-status--down" role="status">
+        <span>{t("You’re offline. Check your internet connection.")}</span>
+      </div>
+    );
+  }
+
   if (status === "down") {
     return (
       <div className="server-status server-status--down" role="alert">

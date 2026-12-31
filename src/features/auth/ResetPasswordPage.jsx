@@ -9,6 +9,7 @@ import PasswordRequirements from "../../components/ui/PasswordRequirements.jsx";
 import useDocumentTitle from "../../components/useDocumentTitle.js";
 import { useI18n } from "../../i18n/i18n.js";
 import { resetPassword } from "../../api/services/auth.js";
+import { useAuth } from "./authContext.js";
 import LanguageSwitch from "./LanguageSwitch.jsx";
 import { resetPasswordSchema } from "./validationSchemas.js";
 import "./auth.css";
@@ -20,6 +21,7 @@ export default function ResetPasswordPage() {
   const urlToken = searchParams.get("token")?.trim() ?? "";
   const [token] = useState(() => urlToken || location.state?.resetToken || "");
   const { t } = useI18n();
+  const { status: sessionStatus, logout } = useAuth();
   useDocumentTitle(t("Reset password"));
 
   useLayoutEffect(() => {
@@ -49,6 +51,9 @@ export default function ResetPasswordPage() {
           }
           try {
             await resetPassword({ token, newPassword: values.newPassword });
+            // A session still open in this browser (maybe someone else's) ends, so /login shows
+            // the confirmation instead of sending the user on to the workspace (FE-37).
+            if (sessionStatus !== "guest") logout(null);
             navigate("/login", { replace: true, state: { passwordReset: true } });
           } catch (error) {
             const { new_password: newPasswordError, ...otherErrors } = error.fieldErrors ?? {};

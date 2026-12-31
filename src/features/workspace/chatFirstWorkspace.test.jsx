@@ -1071,6 +1071,7 @@ describe("cited PowerPoint slides", () => {
   const officeSrc = (view) => view.querySelector("iframe.lecture-view__slides")?.getAttribute("src") ?? "";
 
   it("opens the rendered slides at the cited slide, and PDF pages still open in the PDF viewer", async () => {
+    localStorage.setItem("lectra:office-viewer:v1", "allowed"); // the student agreed to the Office viewer (FE-36)
     const user = userEvent.setup();
     renderApp("/workspace?chat=s-deck");
     expect(await screen.findByText("Compute cost never decides the outcome.")).toBeInTheDocument();

@@ -22,6 +22,13 @@ export default {
   "My profile": "Mein Profil",
   "Account settings": "Kontoeinstellungen",
   "Sign out": "Abmelden",
+  // Sign out (src/features/auth/SignOutDialog.jsx)
+  "Sign out?": "Abmelden?",
+  "Your notebook, unfinished exams and other study data stay in this browser, so they are here next time. On a shared computer, remove them.":
+    "Dein Notebook, nicht abgeschlossene Prüfungen und andere Lerndaten bleiben in diesem Browser, damit sie beim nächsten Mal da sind. Entferne sie an einem gemeinsam genutzten Computer.",
+  "Remove my data and sign out": "Meine Daten entfernen und abmelden",
+  // No internet connection (src/components/ServerStatusBanner.jsx)
+  "You’re offline. Check your internet connection.": "Du bist offline. Prüfe deine Internetverbindung.",
 
   // Signed-out pages (sign in, create account, forgot and reset password)
   Language: "Sprache",
@@ -51,6 +58,7 @@ export default {
   "Check your inbox and open the link in the email to choose a new password.":
     "Sieh in deinem Posteingang nach und öffne den Link in der E-Mail, um ein neues Passwort zu wählen.",
   "Send reset link": "Link zum Zurücksetzen senden",
+  "Use another email": "Andere E-Mail-Adresse verwenden",
   "Remember your password?": "Du kennst dein Passwort noch?",
   "Reset password": "Passwort zurücksetzen",
   "Reset your password": "Setze dein Passwort zurück",

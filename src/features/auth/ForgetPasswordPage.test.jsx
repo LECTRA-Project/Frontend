@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockApi, ok, renderApp, TEST_USER } from "../../test/helpers.jsx";
 
-/* BUG-005: the success message on /forget-password dismisses without an error. */
+/* The confirmation on /forget-password (BUG-005, FE-28). */
 let api;
 
 beforeEach(() => {
@@ -15,10 +15,11 @@ afterEach(() => {
 });
 
 describe("forgot password confirmation", () => {
-  it("removes the sent message after three seconds without an error", async () => {
+  // FE-28: the message used to vanish after a few seconds with the email still filled in, so
+  // students pressed again and got a second email. It now stays, and the form is put away.
+  it("keeps the sent message, puts the form away, and brings it back on request", async () => {
     const message = "If an account with this email exists, a reset link has been sent";
     api.onPost("/auth/forgot-password").reply(200, ok(null, message));
-    // Before the message's 3-second timer starts; React's own scheduling stays real.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     renderApp("/forget-password");
 
@@ -26,12 +27,17 @@ describe("forgot password confirmation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
     expect(await screen.findByRole("status")).toHaveTextContent(message);
     expect(screen.getByText("Check your inbox and open the link in the email to choose a new password.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send reset link" })).not.toBeInTheDocument();
 
-    await act(async () => {}); // lets the message start its 3-second timer
-    // Before the fix, onDismiss called an undefined setStatus here and threw.
-    expect(() => act(() => vi.advanceTimersByTime(3100))).not.toThrow();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Check your inbox/)).not.toBeInTheDocument();
+    await act(async () => {});
+    expect(() => act(() => vi.advanceTimersByTime(10_000))).not.toThrow();
+    expect(screen.getByRole("status")).toHaveTextContent(message);
+
+    fireEvent.click(screen.getByRole("button", { name: "Use another email" }));
+    expect(screen.getByLabelText("Email")).toHaveValue("");
     expect(screen.getByRole("button", { name: "Send reset link" })).toBeEnabled();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(api.history.post).toHaveLength(1);
   });
 });

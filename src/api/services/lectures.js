@@ -83,9 +83,17 @@ export async function reprocessLecture(id) {
   return unwrap(await post(`${BASE}/lectures/${id}/reprocess`), t("Unable to retry processing."));
 }
 
-export async function getLectureContent(id, { page = 1, pageSize = 1000, signal } = {}) {
-  const response = await get(`${BASE}/lectures/${id}/content`, { params: { page, page_size: pageSize }, signal });
-  return unwrap(response, t("Unable to load the lecture content."));
+/* All of a lecture's sections. The backend pages them (at most 1000 a page), so a long
+   notebook or document takes more than one request (FE-23). */
+export async function getLectureContent(id, { pageSize = 1000, signal } = {}) {
+  const load = async (page) =>
+    unwrap(await get(`${BASE}/lectures/${id}/content`, { params: { page, page_size: pageSize }, signal }), t("Unable to load the lecture content."));
+  const first = await load(1);
+  const sections = [...(first?.sections ?? [])];
+  for (let page = 2; page <= (first?.total_pages ?? 1); page += 1) {
+    sections.push(...((await load(page))?.sections ?? []));
+  }
+  return { ...first, sections };
 }
 
 /* The original file as a Blob (the request carries the auth token, so a plain link would not work). */

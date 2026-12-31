@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,6 +45,7 @@ describe("language on the signed-out pages", () => {
 
     await user.click(screen.getByRole("button", { name: "Profilmenü öffnen" }));
     await user.click(screen.getByRole("menuitem", { name: "Abmelden" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Abmelden?" })).getByRole("button", { name: "Abmelden" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(await screen.findByRole("heading", { name: "Anmelden" })).toBeInTheDocument();

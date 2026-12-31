@@ -61,8 +61,15 @@ describe("the teacher's courses", () => {
     unmount();
 
     api.onGet("/courses").replyOnce(500, { status: false, message: "Something went wrong. Please try again later." });
+    const user = userEvent.setup();
     renderApp("/teacher");
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
+
+    // FE-21: Try again instead of reloading the page.
+    api.onGet("/courses").replyOnce(200, ok([course()]));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Machine learning")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("makes a new course and opens it", async () => {
@@ -83,6 +90,31 @@ describe("the teacher's courses", () => {
     expect(body("post", "/courses")).toEqual({ title: "Machine learning", description: "Weeks 1-4" });
     expect(await screen.findByRole("heading", { level: 1, name: "Machine learning" })).toBeInTheDocument();
     expect(screen.getByText("No lectures yet")).toBeInTheDocument();
+  });
+
+  // FE-20: Escape, the background or X closed the dialog mid-save; the error was then lost.
+  it("keeps the dialog open while saving, so a failure is shown in it", async () => {
+    api.onGet("/courses").reply(200, ok([]));
+    let answer;
+    api.onPost("/courses").reply(() => new Promise((resolve) => (answer = resolve)));
+    const user = userEvent.setup();
+    const { router } = renderApp("/teacher");
+
+    await user.click(await screen.findByRole("button", { name: "New course" }));
+    const dialog = screen.getByRole("dialog", { name: "New course" });
+    await user.type(within(dialog).getByLabelText("Course title"), "Machine learning");
+    await user.click(within(dialog).getByRole("button", { name: "Create course" }));
+    await waitFor(() => expect(answer).toBeDefined());
+
+    await user.keyboard("{Escape}");
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeDisabled();
+    expect(screen.getByRole("dialog", { name: "New course" })).toBeInTheDocument();
+
+    answer([500, { status: false, message: "Database unavailable", data: null }]);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Database unavailable");
+    expect(router.state.location.pathname).toBe("/teacher");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("edits and deletes a course from its card", async () => {
@@ -175,6 +207,19 @@ describe("one course", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(body("post", "/courses/c1/lectures")).toEqual({ lecture_ids: ["l4", "l3"] });
+  });
+
+  // FE-22: a teacher without uploads was told all their lectures were already in the course.
+  it("says so when the teacher hasn't uploaded any lectures", async () => {
+    api.onGet("/student_profile/lectures").reply(200, ok({ lectures: [], page: 1, page_size: 100, total: 0, total_pages: 1 }));
+    const user = userEvent.setup();
+    renderApp("/teacher/courses/c1");
+
+    await user.click(await screen.findByRole("button", { name: "Add lectures" }));
+    const dialog = screen.getByRole("dialog", { name: "Add lectures" });
+    expect(await within(dialog).findByText(/You haven’t uploaded any lectures yet\./)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/All your lectures are in this course/)).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Upload a lecture in the workspace" })).toBeInTheDocument();
   });
 
   it("removes a lecture after asking", async () => {

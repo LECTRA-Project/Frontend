@@ -4,6 +4,9 @@ export default {
   "Kernel: ": "Kernel: ",
   "Loading Python…": "Python wird geladen …",
   "Starting Python…": "Python wird gestartet …",
+  // While Python downloads from another site (NotebookPage.jsx, FE-36)
+  "Python is downloaded from {host}, then your code runs in this browser.":
+    "Python wird von {host} heruntergeladen, danach läuft dein Code in diesem Browser.",
   "Busy · loading packages": "Beschäftigt · Pakete werden geladen",
   "Busy": "Beschäftigt",
   "Running code. {version}": "Code wird ausgeführt. {version}",

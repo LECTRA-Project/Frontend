@@ -32,13 +32,26 @@ const ZOOM_MAX = 200;
   https URL the extracted slide text is shown. A cited slide is opened with wdSlideIndex=<slide>.
 */
 export const OFFICE_VIEWER = "https://view.officeapps.live.com/op/embed.aspx?src=";
+/*
+  The Office viewer gets the file's link, so it is only used once the student agreed (FE-36).
+  "Show preview" is remembered in this browser; "Show slide text" only for this view.
+*/
+export const OFFICE_CONSENT_KEY = "lectra:office-viewer:v1";
+function officeAllowed() {
+  try {
+    return localStorage.getItem(OFFICE_CONSENT_KEY) === "allowed";
+  } catch {
+    return false;
+  }
+}
 const isSlides = (lecture) => /powerpoint|presentation/.test(lecture.file_type ?? "") || /\.pptx?$/i.test(lecture.original_filename ?? "");
 
 /*
   Viewer for slides, notebooks and images beside the chat (PDFs use PdfViewerPanel).
   PowerPoint slides are shown as real slides in the Office Online viewer (see OFFICE_VIEWER),
-  also when opened from a source in an answer: then it starts at the cited slide. Only without
-  a public file URL is the slide text shown instead (with a notice).
+  also when opened from a source in an answer: then it starts at the cited slide. The student
+  is asked first (the viewer gets the file's link); without a public file URL, or when the
+  student chooses it, the slide text is shown instead (with a notice).
 
   Shows the text Lectra extracted from the file, one block per slide or notebook cell,
   in the same order as the original. The toolbar steps through the blocks and zooms.
@@ -94,7 +107,11 @@ export default function LectureContentPanel({
     ? !/(pdf|powerpoint|presentation|ipynb|markdown)/.test(lecture.file_type)
     : materialType(lecture.file_type) === "image" || lecture.source_type == null;
   const slides = isSlides(lecture);
-  const officeSlides = slides && /^https:\/\//.test(lecture.s3_url ?? "");
+  const officeCapable = slides && /^https:\/\//.test(lecture.s3_url ?? "");
+  const [officeChoice, setOfficeChoice] = useState(() => (officeAllowed() ? "allowed" : null));
+  // Office mode until the student says no: while asking, nothing else loads or shows either.
+  const officeSlides = officeCapable && officeChoice !== "declined";
+  const askOffice = officeCapable && officeChoice === null;
   // A cited slide: the Office viewer starts at it.
   const startSlide = officeSlides && focus?.sourceType === "slide" ? focus.sourceNumber : null;
 
@@ -281,7 +298,35 @@ export default function LectureContentPanel({
           {isImage && (basic ? lecture.s3_url : imageUrl) && (
             <img className="lecture-view__image" src={basic ? lecture.s3_url : imageUrl} alt={lecture.title} />
           )}
-          {officeSlides && (
+          {askOffice && (
+            <div className="lecture-view__notice" role="group" aria-label={t("Slide preview")}>
+              <p>
+                {t(
+                  "The slide preview uses Microsoft’s Office viewer, which gets a link to this file. Without it, the slide text is shown."
+                )}
+              </p>
+              <div className="lecture-view__choices">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    try {
+                      localStorage.setItem(OFFICE_CONSENT_KEY, "allowed");
+                    } catch {
+                      // not remembered: asked again next time
+                    }
+                    setOfficeChoice("allowed");
+                  }}
+                >
+                  {t("Show preview")}
+                </Button>
+                <Button size="sm" onClick={() => setOfficeChoice("declined")}>
+                  {t("Show slide text")}
+                </Button>
+              </div>
+            </div>
+          )}
+          {officeSlides && !askOffice && (
             <iframe
               className="lecture-view__slides"
               title={t("Slides: {title}", { title: lecture.title })}
@@ -299,7 +344,7 @@ export default function LectureContentPanel({
 
           {slides && !officeSlides && !basic && status === "completed" && (
             <p className="lecture-view__notice" role="status">
-              {t("Slide preview not available — showing slide text.")}
+              {officeChoice === "declined" ? t("Showing the slide text.") : t("Slide preview not available — showing slide text.")}
             </p>
           )}
 
