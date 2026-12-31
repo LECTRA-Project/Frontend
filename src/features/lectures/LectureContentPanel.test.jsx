@@ -41,6 +41,23 @@ describe("image viewer", () => {
     expect(screen.queryByText("Page 1")).not.toBeInTheDocument();
     expect(screen.queryByText("Loading content…")).not.toBeInTheDocument();
   });
+
+  // FE-15: a failed image request left the panel empty, with no message and no way to retry.
+  it("says it is loading, then shows a failed load with Try again", async () => {
+    let failLoad;
+    fetchLectureFile.mockReturnValueOnce(new Promise((_, reject) => (failLoad = reject)));
+    render(<LectureContentPanel lecture={IMAGE} onClose={() => {}} onRetry={() => {}} />);
+    expect(await screen.findByText("Loading the image…")).toBeInTheDocument();
+
+    failLoad(Object.assign(new Error("Can't reach the server. Check your connection."), { status: null }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the server. Check your connection.");
+    expect(screen.queryByText("Loading the image…")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("img", { name: "Screenshot" })).toHaveAttribute("src", "blob:image");
+    expect(fetchLectureFile).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
 
 /* Reading progress: which slides / cells are on screen, and the "Read 2 of 3" label. */

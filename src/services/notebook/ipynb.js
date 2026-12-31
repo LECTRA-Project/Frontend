@@ -38,13 +38,13 @@ export function createCell(cellType, source = "") {
   return cell;
 }
 
-export function createNotebook(title = "Untitled notebook") {
+export function createNotebook(title = t("Untitled notebook")) {
   return { title, metadata: {}, cells: [] };
 }
 
 /* "My notes.ipynb" → "My notes" */
 export function titleFromFileName(fileName) {
-  return fileName.replace(/\.ipynb$/i, "").trim() || "Untitled notebook";
+  return fileName.replace(/\.ipynb$/i, "").trim() || t("Untitled notebook");
 }
 
 /* A safe download name for the notebook's title. */
@@ -132,7 +132,7 @@ function writeOutput(output) {
   Parses the text of an .ipynb file. Throws NotebookFormatError with a readable
   message if it is not a notebook LECTRA can open.
 */
-export function parseIpynb(text, { title = "Untitled notebook" } = {}) {
+export function parseIpynb(text, { title = t("Untitled notebook") } = {}) {
   let json;
   try {
     json = JSON.parse(text);

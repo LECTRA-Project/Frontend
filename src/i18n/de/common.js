@@ -91,4 +91,28 @@ export default {
   "The server can't be reached right now.": "Der Server ist gerade nicht erreichbar.",
   Retry: "Erneut versuchen",
   "Waiting for the server…": "Warte auf den Server …",
+
+  // Field problems the server reports (src/api/client.js, fieldErrorText)
+  "Please check the marked fields.": "Bitte prüfe die markierten Felder.",
+  "Use at most {count} characters.": "Höchstens {count} Zeichen.",
+  "Use at least {count} characters.": "Mindestens {count} Zeichen.",
+  "This field can’t be empty.": "Dieses Feld darf nicht leer sein.",
+  "This field is required.": "Dieses Feld ist erforderlich.",
+  "The password doesn’t meet the password rules.": "Das Passwort erfüllt die Passwortregeln nicht.",
+  "This value isn’t accepted.": "Dieser Wert wird nicht akzeptiert.",
+
+  // Start page (src/features/home/HomePage.jsx) and the session loading screen (RouteGuards.jsx)
+  Welcome: "Willkommen",
+  "Study with your own lecture materials": "Lerne mit deinen eigenen Vorlesungsunterlagen",
+  "LECTRA is a university course project that helps students study from the lecture files they upload.":
+    "LECTRA ist ein Universitätsprojekt, das Studierenden hilft, mit den hochgeladenen Vorlesungsdateien zu lernen.",
+  "Ask questions and get answers that cite the page or slide they came from.":
+    "Stelle Fragen und erhalte Antworten, die die Seite oder Folie nennen, aus der sie stammen.",
+  "Practise with exams generated from your materials.": "Übe mit Prüfungen, die aus deinen Unterlagen erstellt werden.",
+  "Run Python notebooks beside your lectures.": "Führe Python-Notebooks neben deinen Vorlesungen aus.",
+  "LECTRA uses its own accounts. Please don’t use your university password here.":
+    "LECTRA nutzt eigene Konten. Bitte verwende hier nicht dein Uni-Passwort.",
+  "Built by the LECTRA student team": "Entwickelt vom LECTRA-Studierendenteam",
+  "Project on GitHub": "Projekt auf GitHub",
+  "Loading your workspace…": "Dein Arbeitsbereich wird geladen …",
 };

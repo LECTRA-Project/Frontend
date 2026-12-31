@@ -25,7 +25,7 @@ const PAD = 16; // around the column
 const THUMB_WIDTH = 92;
 
 /* Draws page `number` on `canvas` at `scale` (and its text into `textLayer`). Returns a cancel function. */
-function drawPage({ lib, doc, number, scale, canvas, textLayer = null }) {
+function drawPage({ lib, doc, number, scale, canvas, textLayer = null, onDone = null }) {
   let cancelled = false;
   let task = null;
   let text = null;
@@ -40,6 +40,7 @@ function drawPage({ lib, doc, number, scale, canvas, textLayer = null }) {
       canvas.height = Math.floor(viewport.height * ratio);
       task = page.render({ canvasContext: context, viewport, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] });
       return task.promise.then(() => {
+        if (!cancelled) onDone?.();
         if (cancelled || !textLayer) return undefined;
         textLayer.replaceChildren();
         text = new lib.TextLayer({ textContentSource: page.streamTextContent(), container: textLayer, viewport });
@@ -221,8 +222,18 @@ function Thumbnail({ lib, doc, number, size, visible, current, cited, citedIn, o
 
   useEffect(() => {
     if (!visible || drawn.current) return undefined;
-    drawn.current = true; // small and cheap: drawn once, then kept
-    return drawPage({ lib, doc, number, scale, canvas: canvasRef.current });
+    // Small and cheap: drawn once, then kept. Counted as drawn only when the drawing finished:
+    // one cut off by scrolling past is drawn again when it comes back into view (FE-16).
+    return drawPage({
+      lib,
+      doc,
+      number,
+      scale,
+      canvas: canvasRef.current,
+      onDone: () => {
+        drawn.current = true;
+      },
+    });
   }, [lib, doc, number, scale, visible]);
 
   return (

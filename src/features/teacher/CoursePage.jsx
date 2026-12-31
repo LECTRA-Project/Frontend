@@ -5,6 +5,7 @@ import WorkspaceHeader from "../workspace/components/WorkspaceHeader.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Icon from "../../components/ui/Icon.jsx";
 import IconButton from "../../components/ui/IconButton.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
 import {
   addCourseLectures,
   deleteCourse,
@@ -57,6 +58,7 @@ export default function CoursePage() {
   const [dialog, setDialog] = useState(null); // { kind, item }
   const tabRefs = useRef({});
   const copiedTimer = useRef(null);
+  useDocumentTitle(course?.title || (loadError ? t("Course not found") : t("Teacher")));
 
   useEffect(() => {
     const controller = new AbortController();

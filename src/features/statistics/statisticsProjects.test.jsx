@@ -92,6 +92,30 @@ describe("statistics per project", () => {
     await waitFor(() => expect(requests("/stats/overview").at(-1).params ?? {}).toEqual({}));
   });
 
+  // FE-17: a failed load of the list said the project wasn't there any more and dropped it.
+  it("keeps the project when the list fails to load, and offers Try again", async () => {
+    install();
+    let failPicker = true;
+    api.onGet("/stats/completion").reply((config) => {
+      if (!config.params?.project_id && failPicker) {
+        failPicker = false;
+        return [500, { status: false, message: "Database unavailable", data: null }];
+      }
+      return [200, ok(completion([ML, EMPTY_PROJECT], config.params?.project_id ? { project_id: "p-ml", name: ML.name } : null))];
+    });
+    const user = userEvent.setup();
+    const { router } = renderApp("/statistics?project=p-ml");
+
+    expect(await screen.findByText("Your projects could not be loaded.")).toBeInTheDocument();
+    expect(screen.queryByText(/isn’t in your projects any more/)).not.toBeInTheDocument();
+    expect(search(router)).toEqual({ project: "p-ml" });
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    const picker = await screen.findByRole("combobox", { name: "Project" });
+    await waitFor(() => expect(picker).toHaveValue("p-ml"));
+    expect(search(router)).toEqual({ project: "p-ml" });
+  });
+
   it("shows no picker without projects", async () => {
     install({ projects: [] });
     renderApp("/statistics");

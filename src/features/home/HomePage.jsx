@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
 
 import Brand from "../../components/Brand.jsx";
+import useDocumentTitle from "../../components/useDocumentTitle.js";
+import { useI18n } from "../../i18n/i18n.js";
+import LanguageSwitch from "../auth/LanguageSwitch.jsx";
 import "../auth/auth.css";
 import "./home.css";
 
@@ -10,40 +13,43 @@ import "./home.css";
   Browsing. Signed-in users never see it (GuestOnly sends them to the workspace).
 */
 export default function HomePage() {
+  const { t } = useI18n();
+  useDocumentTitle(t("Welcome"));
   return (
     <main className="auth-page">
+      <LanguageSwitch />
       <Brand />
 
       <div className="home">
-        <h1 className="home__title">Study with your own lecture materials</h1>
+        <h1 className="home__title">{t("Study with your own lecture materials")}</h1>
         <p className="home__lead">
-          LECTRA is a university course project that helps students study from the lecture files they upload.
+          {t("LECTRA is a university course project that helps students study from the lecture files they upload.")}
         </p>
 
         <ul className="home__features">
-          <li>Ask questions and get answers that cite the page or slide they came from.</li>
-          <li>Practise with exams generated from your materials.</li>
-          <li>Run Python notebooks beside your lectures.</li>
+          <li>{t("Ask questions and get answers that cite the page or slide they came from.")}</li>
+          <li>{t("Practise with exams generated from your materials.")}</li>
+          <li>{t("Run Python notebooks beside your lectures.")}</li>
         </ul>
 
         <div className="home__actions">
           <Link className="btn btn--primary" to="/login">
-            Sign in
+            {t("Sign in")}
           </Link>
           <Link className="btn btn--secondary" to="/create-account">
-            Create an account
+            {t("Create an account")}
           </Link>
         </div>
 
         <p className="home__note">
-          LECTRA uses its own accounts. Please don’t use your university password here.
+          {t("LECTRA uses its own accounts. Please don’t use your university password here.")}
         </p>
       </div>
 
       <footer className="home__footer">
-        Built by the LECTRA student team ·{" "}
+        {t("Built by the LECTRA student team")} ·{" "}
         <a href="https://github.com/LECTRA-Project" target="_blank" rel="noreferrer">
-          Project on GitHub
+          {t("Project on GitHub")}
         </a>
       </footer>
     </main>

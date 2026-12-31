@@ -196,6 +196,14 @@ describe("lecture materials on a backend without AI processing (e.g. today's Ren
     renderApp(`/workspace?lecture=${id}`);
   }
 
+  // FE-14: the chat list said "Loading your chats…" forever on a server without chat.
+  it("says chats are not available instead of loading them forever", async () => {
+    renderApp("/workspace");
+
+    expect(await screen.findByText("Chats are not available on this server.")).toBeInTheDocument();
+    expect(screen.queryByText("Loading your chats…")).not.toBeInTheDocument();
+  });
+
   it("opens a PDF straight from its S3 URL beside the chat, which says it can't answer here", async () => {
     openLecture(legacyPdf.id);
     const frame = await waitFor(() => {

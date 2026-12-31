@@ -78,6 +78,7 @@ export default function LectureContentPanel({
   const [error, setError] = useState(null);
   const [downloading, setDownloading] = useState(false);
   const [imageUrl, setImageUrl] = useState(null);
+  const [imageAttempt, setImageAttempt] = useState(0); // "Try again" after a failed image load
   const [current, setCurrent] = useState(null); // index of the block in view
   const [citedActive, setCitedActive] = useState(Boolean(cited && focus));
   const [zoom, setZoom] = useState(100);
@@ -115,13 +116,16 @@ export default function LectureContentPanel({
         url = URL.createObjectURL(blob);
         setImageUrl(url);
       },
-      () => {}
+      // Shown with "Try again" instead of an empty panel (FE-15).
+      (err) => {
+        if (!controller.signal.aborted) setError(err);
+      }
     );
     return () => {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [isImage, basic, lecture.id]);
+  }, [isImage, basic, lecture.id, imageAttempt]);
 
   useEffect(() => () => cancelAnimationFrame(scrollFrame.current), []);
 
@@ -319,6 +323,23 @@ export default function LectureContentPanel({
           {error && (
             <p className="field__error" role="alert">
               {error.message}
+            </p>
+          )}
+          {error && isImage && !basic && (
+            <Button
+              size="sm"
+              icon="refresh"
+              onClick={() => {
+                setError(null);
+                setImageAttempt((attempt) => attempt + 1);
+              }}
+            >
+              {t("Try again")}
+            </Button>
+          )}
+          {isImage && !basic && !imageUrl && !error && (
+            <p className="lecture-view__notice" role="status">
+              {t("Loading the image…")}
             </p>
           )}
           {status === "completed" && !officeSlides && !isImage && !content && !error && <p className="lecture-view__notice">{t("Loading content…")}</p>}

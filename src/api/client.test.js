@@ -55,6 +55,33 @@ describe("apiClient", () => {
     expect(error.message).toBe("Field required");
   });
 
+  // FE-10: the backend's real 422 shape ({ status, message, data: { errors } }), as it sends it.
+  it("maps the backend's 422 data.errors onto fields in plain words, with a general message", async () => {
+    api.onPatch("/users/me").reply(422, {
+      status: false,
+      message: "String should have at most 255 characters",
+      data: {
+        errors: {
+          full_name: "String should have at most 255 characters",
+          email: "Email is required",
+          new_password: "Password must contain a number",
+          title: "String should have at least 1 character",
+          api_key: "String should match pattern '^[\\x21-\\x7e]+$'",
+        },
+      },
+    });
+
+    const error = await apiClient.patch("/users/me", {}).catch((e) => e);
+    expect(error.message).toBe("Please check the marked fields.");
+    expect(error.fieldErrors).toEqual({
+      full_name: "Use at most 255 characters.",
+      email: "This field is required.",
+      new_password: "The password doesn’t meet the password rules.",
+      title: "This field can’t be empty.",
+      api_key: "This value isn’t accepted.",
+    });
+  });
+
   it("prefers the backend's { message } when present", async () => {
     api.onGet("/ping").reply(500, { status: false, message: "Database unavailable" });
 

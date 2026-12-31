@@ -4,6 +4,7 @@
   securityLevel "strict" sanitises labels and disables click handlers in diagrams.
   A diagram that does not parse stays a code block, so the answer is never lost.
 */
+import { t } from "../../i18n/i18n.js";
 import { currentTheme } from "../../theme/theme.js";
 
 const SELECTOR = "pre > code.language-mermaid";
@@ -51,7 +52,7 @@ export async function renderDiagrams(container) {
       const figure = document.createElement("figure");
       figure.className = "chat-diagram";
       figure.setAttribute("role", "img");
-      figure.setAttribute("aria-label", "Diagram");
+      figure.setAttribute("aria-label", t("Diagram"));
       figure.innerHTML = svg;
       target.replaceWith(figure);
     } catch {

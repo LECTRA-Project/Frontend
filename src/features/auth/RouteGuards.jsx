@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
+import { useI18n } from "../../i18n/i18n.js";
 import { isTeacher, useAuth } from "./authContext.js";
 import "./auth.css";
 
@@ -46,10 +47,11 @@ export function GuestOnly() {
 }
 
 function SessionLoading() {
+  const { t } = useI18n();
   return (
     <main className="auth-page" aria-busy="true">
       <p className="auth-loading" role="status">
-        Loading your workspace…
+        {t("Loading your workspace…")}
       </p>
     </main>
   );

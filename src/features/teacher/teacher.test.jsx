@@ -44,6 +44,7 @@ describe("teacher role", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Teacher" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/teacher");
+    expect(document.title).toBe("Teacher · LECTRA"); // FE-12
   });
 
   it("hides the Teacher entry from a student", async () => {

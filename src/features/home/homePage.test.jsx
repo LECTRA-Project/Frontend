@@ -18,6 +18,22 @@ describe("public start page", () => {
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
+  // FE-11: the start page was English only, with no EN / DE switch.
+  // FE-12: it also kept the app's general tab title.
+  it("has an EN / DE switch and is shown in German", async () => {
+    const user = userEvent.setup();
+    renderApp("/");
+    expect(document.title).toBe("Welcome · LECTRA");
+
+    await user.click(screen.getByRole("button", { name: "Deutsch" }));
+
+    expect(await screen.findByRole("heading", { name: "Lerne mit deinen eigenen Vorlesungsunterlagen" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Anmelden" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Konto erstellen" })).toBeInTheDocument();
+    expect(screen.getByText(/Bitte verwende hier nicht dein Uni-Passwort/)).toBeInTheDocument();
+    expect(document.title).toBe("Willkommen · LECTRA");
+  });
+
   it("is where unknown URLs go", async () => {
     const { router } = renderApp("/no-such-page");
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
