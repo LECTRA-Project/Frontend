@@ -100,7 +100,6 @@ describe("reading progress on a backend without the AI routes", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api = mockApi();
     api.onGet("/users/me").reply(200, ok(TEST_USER));
-    api.onGet("/student_profile/lectures/00000000-0000-0000-0000-000000000000").reply(405, { status: false, message: "Method Not Allowed", data: null });
     api.onGet("/student_profile/lectures").reply(200, ok({ lectures: [legacyPdf], page: 1, page_size: 100, total: 1, total_pages: 1 }));
     api.onGet("/student_profile/chat/sessions").reply(404, { detail: "Not Found" });
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));

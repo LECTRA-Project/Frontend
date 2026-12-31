@@ -125,6 +125,30 @@
   font-size: var(--text-sm);
   box-shadow: var(--shadow-pop);
 }
+/* A chat link that couldn't be checked (FE-07): stays until "Try again" or another page. */
+.workspace__notice--error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: max-content;
+  border-radius: var(--radius-md);
+  background: var(--danger);
+}
+.workspace__notice-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.workspace__notice-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 
 /* ---------- Answers: Markdown, no readable text ---------- */
 .chat-msg__md {

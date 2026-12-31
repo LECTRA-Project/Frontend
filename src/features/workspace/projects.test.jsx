@@ -546,6 +546,17 @@ describe("a project's page", () => {
     expect(screen.queryByText(/valid UUID/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
+
+  // FE-06: the Exam view with an unknown ?project= said nothing and offered "Back to project".
+  it("tells when the Exam view's project is not the student's, and opens the exam without it", async () => {
+    installExamBackend(api);
+    const { router } = renderApp("/workspace/exam?project=p-missing");
+    expect(await screen.findByText("That project isn’t in your projects.")).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    expect(router.state.location.pathname).toBe("/workspace/exam");
+    expect(await screen.findByRole("link", { name: "Back to chat" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Back to project" })).not.toBeInTheDocument();
+  });
 });
 
 describe("moving chats in and out of projects", () => {

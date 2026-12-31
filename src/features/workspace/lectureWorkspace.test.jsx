@@ -50,6 +50,8 @@ describe("lecture materials in a chat", () => {
     expect(within(list).getByText("PPTX · 3 slides")).toBeInTheDocument();
     expect(within(list).getByText(/Failed/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "3 materials" })).toBeInTheDocument(); // the composer's scope chip
+    // FE-05: no feature probe for a lecture that can't exist (it logged a 404 on every load).
+    expect(api.history.get.some((request) => request.url.includes("00000000-0000"))).toBe(false);
   });
 
   it("retries a failed lecture from its row in the menu", async () => {
@@ -178,7 +180,6 @@ describe("lecture materials on a backend without AI processing (e.g. today's Ren
   beforeEach(() => {
     api = mockApi();
     api.onGet("/users/me").reply(200, ok(TEST_USER));
-    api.onGet("/student_profile/lectures/00000000-0000-0000-0000-000000000000").reply(405, { status: false, message: "Method Not Allowed", data: null });
     api.onGet("/student_profile/lectures").reply(200, ok({ lectures: [legacy, legacyPdf], page: 1, page_size: 100, total: 2, total_pages: 1 }));
     api.onGet("/student_profile/chat/sessions").reply(404, { detail: "Not Found" });
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -204,6 +205,8 @@ describe("lecture materials on a backend without AI processing (e.g. today's Ren
     });
     expect(frame.getAttribute("src")).toMatch(/^https:\/\/bucket\.s3.+reading\.pdf#page=1/);
     expect(api.history.get.some((r) => r.url.endsWith("/file"))).toBe(false);
+    // The lecture list (no processing fields) says this backend has no AI; no probe request.
+    expect(api.history.get.some((r) => r.url.includes("00000000-0000"))).toBe(false);
     expect(await screen.findByText("This server has no chat assistant yet.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
   });

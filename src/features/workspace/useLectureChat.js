@@ -153,7 +153,8 @@ export function useLectureChat({ enabled }) {
   /*
     A chat that may not be loaded yet (older than the pages shown, e.g. opened from a link):
     fetched and added at the end of the list. Resolves the session, or null if it is not one
-    of the student's chats.
+    of the student's chats (404, 403, or 422 for an address that isn't an id). Any other
+    failure (no connection, a server error) rejects, so the link isn't called unknown.
   */
   const ensureSession = useCallback(
     async (id) => {
@@ -163,8 +164,9 @@ export function useLectureChat({ enabled }) {
         const session = await getChatSession(id);
         setSessions((list) => (list.some((item) => item.id === id) ? list : [...list, session]));
         return session;
-      } catch {
-        return null;
+      } catch (err) {
+        if ([403, 404, 422].includes(err?.status)) return null;
+        throw err;
       }
     },
     [sessions]
